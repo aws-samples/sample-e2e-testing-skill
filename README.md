@@ -94,15 +94,13 @@ flowchart TD
 
 ## 本スキルのインストール
 
-1. [Releases](https://github.com/aws-samples/sample-e2e-testing-skill/releases/latest)のAssetsから`sample-e2e-testing-skill-<バージョン>.zip`をダウンロードして展開します
+[skills CLI](https://github.com/vercel-labs/skills)でGitHubから直接インストールします。`-g`はユーザー単位でインストールする指定です。
 
-2. zipを展開した場所(`sample-e2e-testing-skill`ディレクトリができた場所)で、[skills CLI](https://github.com/vercel-labs/skills)を使ってインストールします。`-g`はユーザー単位でインストールする指定です
+```bash
+npx skills add aws-samples/sample-e2e-testing-skill --skill e2e-testing -g
+```
 
-   ```bash
-   npx skills add ./sample-e2e-testing-skill/skills/e2e-testing -g
-   ```
-
-   スキルはユーザーのディレクトリにコピーされるので、展開したディレクトリは消してかまいません。新しいバージョンにするときは、新しいzipで同じ手順を繰り返します。
+mainブランチの最新が入ります。更新があるかは`npx skills check -g`で確かめ、`npx skills update -g`で最新にします。入っているもののコミットは`~/.agents/.skill-lock.json`の`commit`に記録されるので、不具合を報告するときはこの値を添えてください。
 
 ## 使い方
 
@@ -154,4 +152,4 @@ evidence/coverage-raw/     # カバレッジ計測の作業場所(実行のた�
 
 MIT-0ライセンス(MIT No Attribution)です。[LICENSE](LICENSE)を見てください。
 
-ビューアの`skills/e2e-testing/viewer/build.mjs`には第三者のソフトウェア(React、react-dom、CucumberのGherkinパーサー、書体Atkinson Hyperlegible Next)を取り込んでいます。MIT-0はこれらには及ばず、それぞれのライセンスは[THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES)にあります。
+ビューアの`skills/e2e-testing/viewer/build.mjs`には第三者のソフトウェア(React、react-dom、CucumberのGherkinパーサー、書体Atkinson Hyperlegible Next)を取り込んでいます。MIT-0はこれらには及ばず、それぞれのライセンスは[THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES)と、`build.mjs`の末尾のコメントにあります。

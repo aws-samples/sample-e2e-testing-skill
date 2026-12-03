@@ -20,7 +20,6 @@ pnpm run lint       # biome ci . 整形崩れとルール違反で失敗する
 pnpm run lint:fix   # biome check --write .
 pnpm run typecheck  # tsc --noEmit 実行時に型検査は行われないのでここで行う
 pnpm test           # node --test "test/**/*.test.mts"
-pnpm run archive    # dist/sample-e2e-testing-skill-<git describe>.zip を作る。README と LICENSE と THIRD-PARTY-LICENSES とスキル一式、git archive なので追跡ファイルのみ
 ```
 
 viewer(リポジトリ直下の `viewer/`)は別の package.json と pnpm-lock.yaml を持つ。lint はルートの `pnpm run lint` が viewer も対象にする。
@@ -42,13 +41,11 @@ viewer の `src/` か依存を変えたら、viewer で `pnpm run bundle` を実
 
 変更を終えたら lint・typecheck・test を通す。viewer か照合ツールを変えたら、viewer の typecheck と test も通す。
 
-## CI とリリース
+## CI と配布
 
-`.github/workflows/ci.yml` が main への push と Pull Request で、check ジョブ(lint・typecheck・test)と viewer ジョブ(リポジトリ直下の viewer/ で typecheck と test)を実行する。Node は 22 の最新、pnpm は `pnpm/action-setup` が package.json の `packageManager` から読むので、pnpm の版を上げるときは package.json だけを変える。pnpm のストアは `actions/setup-node` の `cache: pnpm` がロックファイルごとにキャッシュする。viewer ジョブは、ストーリーのテストのために `pnpm exec playwright install --with-deps chromium` で Chromium と、それが要る OS のパッケージを入れてからテストする。`v` で始まるタグを push すると `.github/workflows/release.yml` が `npm run archive` で zip を作り、`gh release create` で GitHub Release にアセットとして添付する。リリース名はタグ名。
+`.github/workflows/ci.yml` が main への push と Pull Request で、check ジョブ(lint・typecheck・test)と viewer ジョブ(リポジトリ直下の viewer/ で typecheck と test)を実行する。Node は 22 の最新、pnpm は `pnpm/action-setup` が package.json の `packageManager` から読むので、pnpm の版を上げるときは package.json だけを変える。pnpm のストアは `actions/setup-node` の `cache: pnpm` がロックファイルごとにキャッシュする。viewer ジョブは、ストーリーのテストのために `pnpm exec playwright install --with-deps chromium` で Chromium と、それが要る OS のパッケージを入れてからテストする。
 
-```bash
-git tag v1.0.0 && git push origin v1.0.0
-```
+利用者は `npx skills add aws-samples/sample-e2e-testing-skill --skill e2e-testing -g` で main から直接入れ、`npx skills update -g` で main の最新を取り直す。バージョン番号・タグ・GitHub Release は使わない。main に入れた変更はそのまま利用者に届くので、main は常に配布できる状態に保つ。
 
 ## 規約
 
