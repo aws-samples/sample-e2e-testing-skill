@@ -2,6 +2,7 @@
 
 確定した .feature のシナリオを、素の Playwright テストにする工程。CLI での実演、コード生成、アサーション追加の方法は playwright-cli スキルの test-generation リファレンスに従う。テストファイルは [conventions.md](conventions.md) の「テストファイル」の形式で書き、[test-code-rules.md](test-code-rules.md) に従う。Windows(PowerShell)で実行するときのコマンドの読み替えは [setup.md](setup.md) の「1. 前提条件とワークスペースの確認」にある。
 
+- バッチ処理(ジョブ)の機能では、この文書の playwright-cli と seed に関わる所を、[batch.md](batch.md) の「generating の読み替え」で読み替える
 - ステップはすべて playwright-cli で実際に操作し、出力されたコードを使う。snapshot を見ずにロケータを書かない
 - 実演中に .feature と実アプリが食い違ったら、SKILL.md の「失敗と不整合の扱い」に従う
 - シナリオは 1 つずつ順番に処理する(playwright-cli のセッションとデバッグ実行は同時に 1 つしか持てない)

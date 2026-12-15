@@ -1,0 +1,270 @@
+# バッチのテスト(batch)
+
+画面を持たないバッチ処理(ジョブ)を、画面の機能と同じ仕様書で扱うときの読み替え。.feature、要件 ID、シナリオ ID、照合ツール、ビューア、evidence、ユーザーが判断すること(SKILL.md)は、画面の機能と同じ。[setup.md](setup.md)、[defining.md](defining.md)、[generating.md](generating.md)、[running.md](running.md) の手順のうち、ブラウザ、seed、playwright-cli、ロケータに関わる所だけを、この文書で読み替える。
+
+バッチのテストは、ジョブを本物の入口から起動し、終わりを待ち、終了コード、DB、ファイル、ログに表れた結果で合否を判断する。ジョブの中の部品(ステップ、クラス)を直接呼ぶテストは扱わない。
+
+## 対象にするジョブ
+
+- 1 つのコマンドか、1 つの要求(ジョブ要求テーブルへの登録、ジョブ起動の API)で起動できるジョブを対象にする
+- ジョブスケジューラの定義(いつ、どの順で動くか)は対象にしない。スケジューラが起動するジョブを、同じコマンドで直接起動して確かめる
+- 画面の機能と同じく、本物の DB とファイルの置き場をつないだ、壊してよい検証環境で動かす
+
+## 前提条件の読み替え
+
+- バッチの機能だけを扱うときは、playwright-cli スキルと playwright-cli コマンドは要らない。SKILL.md の「前提条件」のうち、Node.js だけを確かめる
+- DB を読むために、DB のドライバを 1 つだけ devDependencies に足してよい(PostgreSQL なら `pg`)。足す前にユーザーに伝える
+
+## setup の読み替え
+
+### ユーザーへの質問に足すこと
+
+setup.md の「2. ユーザーへの質問」に、次を足してまとめて聞く。答えは `features/feature-map.json` の `baseline_data` と、その機能の `includes`、`sources` に書く。
+
+1. 起動の入口。ジョブごとの起動コマンド(シェル、`java -cp …`、`docker compose run …`、`kubectl …`)か、要求の登録先(テーブル、API)。常駐プロセスが要るか、誰が起動しておくか
+2. テストを実行する場所から、その入口に届くか。届かなければ、届く方法(同じホストで実行する、ランタイムを使えるようにする、コンテナの中のコマンドを呼べるようにする)をユーザーと決めてから進む
+3. 入力の置き場(入力ファイルのパス、入力になるテーブル)と、出力の場所(出力ファイルのパス、更新されるテーブル)
+4. 終了コードの決まり(正常、警告、業務エラー、異常の値)、ログの出る先、実行履歴のテーブルの有無
+5. いちばん長いジョブの所要時間の見込み
+6. 日付の引数と、ジョブが「今日」を読む所。テストを実行する場所、バッチ、DB のタイムゾーン
+7. やり直しの手段(同じ引数でもう一度起動できるか、途中から再開する指定があるか)
+
+### config
+
+バッチの機能は、ブラウザを使わない project で実行する。`baseURL`、`setup` project、`storageState` は書かない。conventions.md の「既存プロジェクトでも無ければ追加する」5 つのうち、バッチだけのプロジェクトで足すのは json レポータ、.gitignore、.gitattributes の 3 つ。
+
+```ts
+import { defineConfig } from '@playwright/test';
+
+// バッチの置き場と、ベースラインの元(入力ファイルの原本など)の置き場。対象はここにだけ書く
+process.env.E2E_BATCH_HOME ??= 'app';
+process.env.E2E_BATCH_BASELINE ??= 'app-src';
+// DB の接続先は環境変数 E2E_DATABASE_URL で受け取り、値を書かない
+
+export default defineConfig({
+  testDir: './tests',
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  fullyParallel: false,
+  retries: 0,   // エージェントは増やさない
+  workers: 1,   // エージェントは増やさない
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['json', { outputFile: 'test-results/results.json' }],  // 照合ツールが読む
+  ],
+  use: { trace: 'retain-on-failure' },
+  projects: [
+    {
+      name: 'batch',  // ブラウザを使わない
+      // バッチの上限。探索で測った最長の所要時間をユーザーに示して決めた値。テストの中では上書きしない
+      timeout: 60_000,
+      expect: { timeout: 15_000 },
+    },
+  ],
+});
+```
+
+- バッチの上限は、batch project の `timeout`(1 テストの上限)と `expect.timeout`(`expect.poll` の上限)にだけ書く。値は、探索で測った最長の所要時間をユーザーに示して決める。[test-code-rules.md](test-code-rules.md) の「タイムアウトは config の値を使う」は、そのまま守る
+- 画面の機能と同じプロジェクトに置くときは、batch project の `testMatch` にバッチの機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
+
+### データ初期化
+
+`e2e:reset-data` は、DB だけでなく、ジョブが読み書きするファイルの置き場もベースライン状態に戻す。
+
+- 入力ファイルを、ベースラインの中身に戻す(ジョブが名前を変えたり消したりするため)
+- 出力ファイルの置き場を空にする(前の出力が残っていると、やり直しのジョブが失敗することがある)
+- 実行履歴のテーブルは消さない
+- ベースラインのデータが「今日」から作られるとき(今日から 90 日前までの予約、など)は、そのことを `baseline_data` に書く。日付の入った期待値をテストに固定で書けなくなるため
+
+### seed は作らない
+
+`tests/fixtures.ts`、`tests/seed.spec.ts`、`tests/auth.setup.ts` は、バッチだけのプロジェクトでは作らない。setup.md の「7. 動作確認」の代わりに、`npm run e2e:reset-data` の後でジョブを 1 つ手で起動し、終了コードとログが読めること、DB に接続して件数が読めることを確かめる。
+
+## defining の読み替え
+
+### 探索は、ジョブを手で起動して観察する
+
+seed への attach の代わりに、ベースライン状態からジョブを実際に起動する。1 回の起動ごとに、次の 5 つを記録する。シナリオ候補の Then には、ここで観測した値だけを書く。
+
+1. 終了コード
+2. ログ(標準出力、標準エラー、ログファイル)の、件数とエラーの行
+3. 業務テーブルの変化(件数と、変わった行)
+4. 実行履歴のテーブルの、そのジョブの状態(あれば)
+5. 入力ファイルと出力ファイルの置き場の変化(増えたファイル、名前の変わったファイル、消えたファイル)
+
+所要時間も測って控える(config の上限を決めるため)。
+
+1 つの機能につき、少なくとも次の起動を試す。試せなかったものは疑問点にする。
+
+- 正しい入力
+- 入力が 0 件(空のファイル、対象の行が無い)
+- 入力が無い(ファイルが無い)
+- 形式の誤った入力(桁、文字の種類、必須の欠け)
+- やり直し(同じ入力、同じ引数で、もう一度起動する)
+- 途中で失敗した後の再開(再開の手段があるとき)
+- 日付の引数の、範囲の内と外(日付の引数があるとき)
+
+終了コード、ログ、実行履歴、データが互いに食い違うとき(ログはエラーなのに終了コードが 0、など)は、どれが正しいかを決めずに疑問点にする。食い違った項目は Then に書かない。ユーザーがバグと確定したら、conventions.md の「既知バグ」で記録する。
+
+### シナリオの書き方
+
+- Given に、入力ファイルの中身、テーブルの状態、日付を書く。「今日」に依存する日付は、「前日」「当日」のように今日からの相対で書く
+- When は、ジョブの起動を 1 つだけ書く。起動の入口(スクリプトの名前、要求の登録先)が分かるように書く
+- Then と検証の And に、終了コード、テーブル、ファイル、ログの観測できる結果を 1 つずつ書く。終了コードだけ、またはログだけのシナリオにせず、データ(テーブルかファイル)の結果を 1 つ以上入れる
+- 前の準備としてジョブを起動する場合(やり直し、再開)は、その起動を Given に書く
+
+```gherkin
+Rule: REQ-001 WHEN 更新ファイルを置いてフライト情報更新ジョブを起動した, the ATRS バッチ SHALL 更新ファイルの全行をフライト情報テーブルに登録する
+
+  @REQ-001-1
+  Scenario: REQ-001-1 正しい更新ファイルの全行が登録される
+    Given 3 行の正しい更新ファイルが inputFile/FlightUpdate.csv にある
+    When フライト情報更新ジョブ(scripts/JBBA01001.sh)を起動する
+    Then ジョブが終了コード 0 で終わる
+    And フライト情報テーブルに、更新ファイルと同じ 3 行が増えている
+    And ログに「フライト情報登録件数:3件」と出る
+    And 更新ファイルの名前が FlightUpdate_finish.csv に変わっている
+```
+
+### feature-map
+
+バッチの機能には `"entry": "batch"` を書く(書かない機能は画面の機能)。照合ツールとビューアはこの欄を読まない。エージェントが、どの読み替えを使うかを決めるために読む。`summary`、`includes`、`excludes` は、画面と操作の言葉の代わりに、ジョブの名前、入力、出力の言葉で書く。
+
+## generating の読み替え
+
+playwright-cli の実演の代わりに、探索と同じようにジョブを実際に起動して観測した値を使う。観測していない終了コード、文言、件数、ファイル名をテストに書かない。「シナリオ 1 件の手順」は次のとおり。
+
+1. `npm run e2e:reset-data` でベースライン状態にする
+2. Given のとおりに入力を置き、When のジョブを手で起動して、Then の各句の値を観測する(探索で同じ起動を済ませていれば、その記録を使う)
+3. テストファイルを `tests/e2e/<機能スラッグ>/<シナリオ ID>-<シナリオスラッグ>.spec.ts` に書き出す
+4. 書き出したテストを単体で実行し、green を確かめる。続けて、実行の後にベースライン状態へ戻っていること(テストが足した行、置いたファイルが残っていないこと)を確かめる
+
+### テストコードの決まり
+
+[test-code-rules.md](test-code-rules.md) の「1. テストは 1 ファイルで完結させる」と「4. 実行とデータ」は、そのまま守る。「2. 待機とタイムアウト」と「3. ロケータ」は、次で読み替える。ヘッダ、句のコメント、test の名前と tag は conventions.md の「テストファイル」と同じ。
+
+- `test` と `expect` は `@playwright/test` から直接 import する(seed fixture は無い)。ブラウザの fixture(`page`、`request`)は受け取らない
+- ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)
+- 起動した子プロセスは、ファイルの先頭の変数に入れ、`afterEach` の最初で、まだ動いていれば子プロセスごと止めてから(`process.kill(-job.pid!, 'SIGKILL')`)、データを消す。テストが timeout で終わっても、ジョブは止まらずに動き続け、後片づけの後で DB とファイルを書き換えるため
+- 要求を登録して別のプロセスが実行するジョブは、`expect.poll` で DB の状態(要求の状態、実行履歴の状態)を問い合わせて終わりを待つ。待つ時間を数字で書かない(`setTimeout`、`sleep`)
+- タイムアウトは config の batch project の値を使う。`test.setTimeout()`、`{ timeout: ... }`、`spawn` の `timeout` で上書きしない。timeout が出たら、値を伸ばす前に、添付したログと実行履歴でジョブが何をしていたかを確かめる
+- 標準出力と標準エラーを集め、終了コードと一緒に `testInfo.attach` で添付する。Then で確かめたテーブルの行と出力ファイルも添付する。添付は HTML レポートに入り、証跡になる
+- DB は、Then が言う行とカラムだけを SELECT で読む。日付は文字に直して読む(`to_char(…, 'YYYYMMDD')`)。件数は数に直して読む(`count(*)::int`)。ドライバの型の変換とタイムゾーンで値が変わらないようにするため
+- 「変わっていない」を確かめるときは、ジョブの前に同じ SELECT で値を取り、後の値と比べる
+- 「今日」は DB から読む(`current_date`)。テストの中で `new Date()` から日付を作らない
+- 実行履歴の「最後の実行」を読んでよいのは、`workers: 1` のときだけ。要求を登録するジョブでは、登録で返った ID でたどる
+- シナリオ固有の入力ファイルは、テストの中に文字列で書いて `beforeEach` かテストの最初で置く。`afterEach` で、テストが足した行を消し、入力ファイルと出力ファイルの置き場をベースライン状態に戻す
+- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない
+
+### 例
+
+コマンドで起動して終わるジョブ:
+
+```ts
+// feature: features/flight-update.feature
+// scenario: REQ-001-1 正しい更新ファイルの全行が登録される
+// 引用元: atrs-batch README.md > Run synchronous batch jobs
+import { test, expect } from '@playwright/test';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { once } from 'node:events';
+import { copyFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { Client } from 'pg';
+
+let job: ChildProcessWithoutNullStreams | undefined;
+const home = process.env.E2E_BATCH_HOME!;
+const input = `${home}/inputFile/FlightUpdate.csv`;
+const finished = `${home}/inputFile/FlightUpdate_finish.csv`;
+let db: Client;
+
+test.beforeEach(async () => {
+  db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  rmSync(finished, { force: true });
+});
+
+test.afterEach(async () => {
+  if (job && job.exitCode === null && job.signalCode === null) {
+    process.kill(-job.pid!, 'SIGKILL');  // timeout で残ったジョブを、子プロセスごと止める
+    await once(job, 'close');
+  }
+  await db.query("DELETE FROM flight WHERE departure_date >= DATE '2114-01-01'");
+  await db.end();
+  rmSync(finished, { force: true });
+  copyFileSync(`${process.env.E2E_BATCH_BASELINE}/inputFile/FlightUpdate.csv`, input);
+});
+
+test('REQ-001-1 正しい更新ファイルの全行が登録される', { tag: '@REQ-001-1' }, async ({}, testInfo) => {
+  // Given: 3 行の正しい更新ファイルが inputFile/FlightUpdate.csv にある
+  writeFileSync(
+    input,
+    '"21150401","NTT001","N","OW","10"\n"21150401","NTT001","N","RD1","20"\n"21150402","NTT001","N","ED","30"\n',
+  );
+  // When: フライト情報更新ジョブ(scripts/JBBA01001.sh)を起動する
+  job = spawn('bash', ['scripts/JBBA01001.sh'], { cwd: home, detached: true });
+  let log = '';
+  job.stdout.on('data', (d) => (log += d));
+  job.stderr.on('data', (d) => (log += d));
+  const [exitCode] = await once(job, 'close');
+  await testInfo.attach('job-log', { body: log, contentType: 'text/plain' });
+  // Then: ジョブが終了コード 0 で終わる
+  expect(exitCode).toBe(0);
+  // And: フライト情報テーブルに、更新ファイルと同じ 3 行が増えている
+  const { rows } = await db.query(
+    "SELECT to_char(departure_date, 'YYYYMMDD') AS departure_date, flight_name, boarding_class_cd, fare_type_cd, vacant_num FROM flight WHERE departure_date >= DATE '2114-01-01' ORDER BY departure_date, fare_type_cd",
+  );
+  await testInfo.attach('flight-rows', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
+  expect(rows).toEqual([
+    { departure_date: '21150401', flight_name: 'NTT001', boarding_class_cd: 'N', fare_type_cd: 'OW', vacant_num: 10 },
+    { departure_date: '21150401', flight_name: 'NTT001', boarding_class_cd: 'N', fare_type_cd: 'RD1', vacant_num: 20 },
+    { departure_date: '21150402', flight_name: 'NTT001', boarding_class_cd: 'N', fare_type_cd: 'ED', vacant_num: 30 },
+  ]);
+  // And: ログに「フライト情報登録件数:3件」と出る
+  expect(log).toContain('フライト情報登録件数:3件');
+  // And: 更新ファイルの名前が FlightUpdate_finish.csv に変わっている
+  expect(existsSync(finished)).toBe(true);
+  expect(existsSync(input)).toBe(false);
+});
+```
+
+要求を登録して、常駐プロセスが実行するジョブ(起動と待ちの部分):
+
+```ts
+  // When: ジョブ要求テーブルに、開始日が前日、終了日が当日の JBBB01001 の要求を登録する
+  const request = await db.query(
+    "INSERT INTO batch_job_request (job_name, job_parameter, polling_status, create_date) VALUES ('JBBB01001', $1, 'INIT', current_timestamp) RETURNING job_seq_id",
+    [`firstDateStr=${yesterday} lastDateStr=${today}`],
+  );
+  const jobSeqId = request.rows[0].job_seq_id;
+  // Then: 要求の状態が EXECUTED になる
+  await expect
+    .poll(async () => (await db.query('SELECT polling_status FROM batch_job_request WHERE job_seq_id = $1', [jobSeqId])).rows[0].polling_status)
+    .toBe('EXECUTED');
+  // And: 実行履歴テーブルの、その要求のジョブの状態が COMPLETED になる
+  await expect
+    .poll(
+      async () =>
+        (
+          await db.query(
+            'SELECT e.status FROM batch_job_request r JOIN batch_job_execution e ON e.job_execution_id = r.job_execution_id WHERE r.job_seq_id = $1',
+            [jobSeqId],
+          )
+        ).rows[0]?.status,
+    )
+    .toBe('COMPLETED');
+```
+
+## running の読み替え
+
+- 「1. データ初期化」の前に、前の実行のジョブが残っていないことを確かめる(プロセスの一覧、実行履歴の実行中の行)。残っていれば止めてから初期化する
+- 常駐プロセスが要る機能があれば、全体実行の前に動いていることを確かめる。止まっていれば、起動をユーザーに依頼するか、決めてある手順で起動する
+- 「2. 全体実行」から「5. 報告」はそのまま行う。`--trace on` も付ける(ブラウザが無くても、テストの各ステップと添付が trace に残る)
+- `evidence/<実行ID>/summary.md` の対象環境に、バッチの版(コミットか配布物の版)、DB の今日の日付、タイムゾーンを書く
+
+## 失敗の診断
+
+playwright-cli の Heal の代わりに、次の順で観察する。処置は SKILL.md の「失敗と不整合の扱い」に従う。失敗したテストを、再実行の繰り返しで通そうとしない。
+
+1. HTML レポートで、失敗したテストの添付(ジョブのログ、終了コード、テーブルの行)を読む
+2. 実行履歴のテーブルで、そのジョブの状態を読む
+3. `npm run e2e:reset-data` の後、テストと同じ入力を置いてジョブを手で起動し、探索と同じ 5 つを観察する
