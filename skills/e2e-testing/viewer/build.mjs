@@ -21466,6 +21466,7 @@ function readSpecFiles(root) {
 }
 var FEATURE_MAP_PATH = "features/feature-map.json";
 var STATUSES = ["\u672A\u7740\u624B", "\u5B9A\u7FA9\u6E08\u307F", "\u30C6\u30B9\u30C8\u6E08\u307F", "\u5BFE\u8C61\u5916"];
+var ENTRIES = ["batch", "api"];
 var STATUSES_WITH_FEATURE = ["\u5B9A\u7FA9\u6E08\u307F", "\u30C6\u30B9\u30C8\u6E08\u307F"];
 function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -21487,6 +21488,11 @@ var statusRule = (value) => {
   if (error !== null) return error;
   return STATUSES.includes(value) ? null : `\u306E\u300C${value}\u300D\u304C ${STATUSES.join("\u30FB")} \u306E\u3069\u308C\u3067\u3082\u306A\u3044`;
 };
+var entryRule = (value) => {
+  const error = optionalString(value);
+  if (error !== null || value === void 0) return error;
+  return ENTRIES.includes(value) ? null : `\u306E\u300C${value}\u300D\u304C ${ENTRIES.join("\u30FB")} \u306E\u3069\u308C\u3067\u3082\u306A\u3044`;
+};
 var TOP_LEVEL_FIELDS = [
   ["app", requiredString],
   ["roles", optionalStringArray],
@@ -21496,6 +21502,7 @@ var TOP_LEVEL_FIELDS = [
 var FEATURE_FIELDS = [
   ["name", requiredString],
   ["slug", requiredString],
+  ["entry", entryRule],
   ["status", statusRule],
   ["summary", requiredString],
   ["includes", requiredStringList],

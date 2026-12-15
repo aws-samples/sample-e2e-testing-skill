@@ -16,7 +16,7 @@
 // 終了コード: 0 = 不整合なし / 1 = 不整合あり / 2 = 実行不能(引数の誤りを含む)。テストの fail は影響しない
 
 /** 照合ツールの版。中身を変えるたびに 1 増やす。導入先のコピーがスキルの原本より古いかを、エージェントがこの行で確かめる */
-export const TRACE_TOOL_VERSION = 2;
+export const TRACE_TOOL_VERSION = 3;
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -424,10 +424,14 @@ function readSpecFiles(root: string): SpecFile[] {
 
 export type FeatureStatus = '未着手' | '定義済み' | 'テスト済み' | '対象外';
 
+/** 機能の入口。書かない機能は画面の機能 */
+export type FeatureEntry = 'batch' | 'api';
+
 /** feature-map の機能 1 つ。表に無い欄は読まない */
 export interface FeatureMapFeature {
   name: string;
   slug: string;
+  entry?: FeatureEntry;
   status: FeatureStatus;
   summary: string;
   includes: string[];
@@ -477,6 +481,7 @@ interface FeatureMapReading {
 
 const FEATURE_MAP_PATH = 'features/feature-map.json';
 const STATUSES: readonly FeatureStatus[] = ['未着手', '定義済み', 'テスト済み', '対象外'];
+const ENTRIES: readonly FeatureEntry[] = ['batch', 'api'];
 /** 定義済みとテスト済みは .feature が要る */
 const STATUSES_WITH_FEATURE: readonly FeatureStatus[] = ['定義済み', 'テスト済み'];
 
@@ -506,6 +511,12 @@ const statusRule: FieldRule = (value) => {
   if (error !== null) return error;
   return (STATUSES as readonly unknown[]).includes(value) ? null : `の「${value}」が ${STATUSES.join('・')} のどれでもない`;
 };
+/** 任意の入口。書かないか、ENTRIES のどれか */
+const entryRule: FieldRule = (value) => {
+  const error = optionalString(value);
+  if (error !== null || value === undefined) return error;
+  return (ENTRIES as readonly unknown[]).includes(value) ? null : `の「${value}」が ${ENTRIES.join('・')} のどれでもない`;
+};
 
 /** 検査する欄と検査の順(設計書の欄の表に従う。表に無い欄は読まない) */
 const TOP_LEVEL_FIELDS: readonly (readonly [string, FieldRule])[] = [
@@ -517,6 +528,7 @@ const TOP_LEVEL_FIELDS: readonly (readonly [string, FieldRule])[] = [
 const FEATURE_FIELDS: readonly (readonly [string, FieldRule])[] = [
   ['name', requiredString],
   ['slug', requiredString],
+  ['entry', entryRule],
   ['status', statusRule],
   ['summary', requiredString],
   ['includes', requiredStringList],
