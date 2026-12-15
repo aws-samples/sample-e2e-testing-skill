@@ -2,7 +2,7 @@
 
 E2E テストのコードを書く・直す・レビューするときは、局面(generating、失敗の修復、ユーザーからの直接の依頼)を問わずこの規則に従う。ID・tag・既知バグの書き方は [conventions.md](conventions.md) の「テストファイル」。
 
-バッチ処理(ジョブ)のテストでは、1 と 4 をそのまま守り、2 と 3 と seed fixture の部分を [batch.md](batch.md) の「テストコードの決まり」で読み替える。
+バッチ処理(ジョブ)と API のテストでは、1 と 4 をそのまま守り、2 と 3 と seed fixture の部分を [batch.md](batch.md) と [api.md](api.md) の「テストコードの決まり」で読み替える。
 
 ## 1. テストは 1 ファイルで完結させる
 
@@ -32,6 +32,7 @@ E2E テストのコードを書く・直す・レビューするときは、局�
 - `retries` と `workers` をエージェントは増やさない(新規セットアップの既定は retries 0 / workers 1。既存プロジェクトに設定があればそれに従う)。flaky なテストや失敗したテストを、retry や再実行の繰り返しで通そうとしない
 - シナリオ固有のデータは同じファイルの `beforeEach` で投入し、`afterEach` で削除する。他のテストが作ったデータに依存しない
 - URL は `baseURL` 基準の相対パスで書く(`page.goto('/products')`、`request.post('/api/...')`)。絶対 URL を書かない
+- `baseURL` には、スキームとホストとポートだけを書く(`http://localhost:3000`)。パスは、アプリの根元のパスも含めて、`/` で始めてテストに書く。`baseURL` にパスを書くと、テストのパスと結ぶときにそのパスが消える。`baseURL` が `http://localhost:3000/app` のとき、`page.goto('/products')` は `http://localhost:3000/products` を開く
 
 ## 違反に気づいたら
 

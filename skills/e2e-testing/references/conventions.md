@@ -46,6 +46,8 @@
 | ログインしていない | `test.use({ storageState: { cookies: [], origins: [] } });` |
 | ロールの記述が無い | 何も書かない(既定ロール) |
 
+API だけの機能のロールは、storage-state の代わりに要求のヘッダで表す。宣言の形は [api.md](api.md) の「ロール」。
+
 ## 命名規則
 
 - 機能名とシナリオ名は日本語(.feature の中)。スラッグは英語 kebab-case にし、エージェントが付ける
@@ -204,7 +206,7 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/results.json' }],  // 照合ツールが読む
   ],
   use: {
-    baseURL: 'http://localhost:3000',  // 対象 URL はここにだけ書く
+    baseURL: 'http://localhost:3000',  // 対象のスキーム、ホスト、ポートはここにだけ書く。パスは書かない
     actionTimeout: 5_000,
     trace: 'retain-on-failure',
   },
@@ -225,6 +227,8 @@ export default defineConfig({
 認証が無いアプリでは `setup` project、`storageState`、`dependencies` を削り、`chromium` project だけにする。
 
 バッチ処理(ジョブ)の機能は、ブラウザを使わない `batch` project で実行する。config の形と、上限(timeout)の決め方は [batch.md](batch.md) の「config」。
+
+API だけの機能は、ブラウザを使わない `api` project で実行する。config の形と、資格情報の渡し方は [api.md](api.md) の「config」。
 
 ## feature-map.json の形式
 
@@ -273,7 +277,7 @@ export default defineConfig({
 | `features` | 機能の配列。並びが着手順 | 必須(空の配列でよい) |
 | `features[].name` | 機能名。文字列 | 必須 |
 | `features[].slug` | 機能スラッグ。`features/<slug>.feature` と `tests/e2e/<slug>/` の名前になる。文字列 | 必須 |
-| `features[].entry` | 機能の入口。バッチ処理(ジョブ)の機能にだけ `"batch"` と書く([batch.md](batch.md))。書かない機能は画面の機能。文字列。照合ツールもビューアも読まない | 任意 |
+| `features[].entry` | 機能の入口。バッチ処理(ジョブ)の機能には `"batch"`、API だけの機能には `"api"` と書く。読み替えは [batch.md](batch.md) と [api.md](api.md)。書かない機能は画面の機能。文字列。照合ツールもビューアも読まない | 任意 |
 | `features[].status` | 状態。`未着手` `定義済み` `テスト済み` `対象外` のどれか | 必須 |
 | `features[].summary` | 概要。利用者から見て何ができる機能か。1〜2 文の文字列 | 必須 |
 | `features[].includes` | 含む画面、操作、ロール。文字列の配列 | 必須(1 つ以上) |

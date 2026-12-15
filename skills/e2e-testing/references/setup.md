@@ -1,6 +1,6 @@
 # 環境準備(setup)
 
-バッチ処理(ジョブ)の機能では、[batch.md](batch.md) の「前提条件の読み替え」と「setup の読み替え」を合わせて読む。
+バッチ処理(ジョブ)の機能では、[batch.md](batch.md) の「前提条件の読み替え」と「setup の読み替え」を合わせて読む。API だけの機能では、[api.md](api.md) の同じ 2 つの節を合わせて読む。
 
 ## 1. 前提条件とワークスペースの確認
 
@@ -17,7 +17,7 @@ npx --no-install playwright --version
 - playwright-cli が無ければ導入を案内する。CLI は `npm i -g @playwright/cli@latest`、スキルは `npx skills add microsoft/playwright-cli --skill playwright-cli -g -a kiro-cli claude-code codex -y`。このコマンドは Kiro・Claude Code・Codex にスキルを配置し、使わないエージェントは `-a` から外してよい
 - Node.js が古いときは SKILL.md の「前提条件」に従う
 - Playwright ワークスペースが無ければ `npm init playwright@latest` で作る。選択肢はユーザーに任せる(TypeScript とテストディレクトリ `tests` を勧める)。作ったら次を行う:
-  - `playwright.config.ts` を [conventions.md](conventions.md) の「playwright.config 推奨値(新規セットアップ時)」で丸ごと置き換え、`baseURL` を対象環境の URL にする
+  - `playwright.config.ts` を [conventions.md](conventions.md) の「playwright.config 推奨値(新規セットアップ時)」で丸ごと置き換え、`baseURL` を対象環境の URL のスキームとホストとポートにする。アプリの根元のパス(`/app` など)は `baseURL` に含めず、テストのパスに書く
   - 生成されたサンプル(`tests/example.spec.ts`、`tests-examples/`)を消す
   - [conventions.md](conventions.md) の「.gitignore 必須項目」と「.gitattributes 必須項目」を追加する
 - 既存の config があるときは [conventions.md](conventions.md) 冒頭の優先関係に従う
@@ -133,6 +133,7 @@ test.describe('未認証', () => {
 ```
 
 - ロールが 1 つで認証機能もテストしないなら、describe を使わずに `test('seed', ...)` を 1 つだけ置く。認証が無いアプリも同じ
+- アプリが根元のパスの下にあるとき(`http://localhost:3000/app/` など)は、fixture の `page.goto` にそのパスを書く(`page.goto('/app/')`)
 - seed に入れてよいのは、ナビゲーションと認証状態の適用だけ。シナリオ固有のデータ投入は各テストファイルに書く
 
 ## 7. 動作確認

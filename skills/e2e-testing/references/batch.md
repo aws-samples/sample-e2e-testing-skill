@@ -12,9 +12,9 @@
 
 ## 前提条件の読み替え
 
-- バッチの機能だけを扱うときは、playwright-cli スキルと playwright-cli コマンドは要らない。SKILL.md の「前提条件」のうち、Node.js だけを確かめる
+- バッチと API の機能だけを扱うときは、playwright-cli スキルと playwright-cli コマンドは要らない。SKILL.md の「前提条件」のうち、Node.js だけを確かめる
 - DB を読むために、DB のドライバを 1 つだけ devDependencies に足してよい(PostgreSQL なら `pg`)。足す前にユーザーに伝える
-- Playwright ワークスペースが無く、バッチの機能だけを扱うときは、ブラウザとサンプルを入れずに作る: `npm init playwright@latest -- --quiet --lang=ts --no-browsers --no-examples`
+- Playwright ワークスペースが無く、バッチと API の機能だけを扱うときは、ブラウザとサンプルを入れずに作る: `npm init playwright@latest -- --quiet --lang=ts --no-browsers --no-examples`
 
 ## setup の読み替え
 
@@ -22,7 +22,7 @@
 
 setup.md の「2. ユーザーへの質問」に、次を足してまとめて聞く。答えは `features/feature-map.json` の `baseline_data` と、その機能の `includes`、`sources` に書く。
 
-1. 起動の入口。ジョブごとの起動コマンド(シェル、`java -cp …`、`docker compose run …`、`kubectl …`)か、要求の登録先(テーブル、API)。常駐プロセスが要るか、誰が起動しておくか
+1. 起動の入口。ジョブごとの起動コマンド(シェル、`java -cp …`、`docker compose run …`、`kubectl …`)か、要求の登録先(テーブル、API)。常駐プロセスが要るか、誰が起動しておくか。入口が API なら、[api.md](api.md) の「ユーザーへの質問に足すこと」の URL、認証の方式、すべての要求に要るヘッダも聞く
 2. テストを実行する場所から、その入口に届くか。届かなければ、届く方法(同じホストで実行する、ランタイムを使えるようにする、コンテナの中のコマンドを呼べるようにする)をユーザーと決めてから進む。ジョブがコンテナやリモートの中で動くときは、テストの側の子プロセスを止めてもジョブが止まらないことがあるので、ジョブを止める手段も決める
 3. 入力の置き場(入力ファイルのパス、入力になるテーブル)と、出力の場所(出力ファイルのパス、更新されるテーブル)
 4. 終了コードの決まり(正常、警告、業務エラー、異常の値)、ログの出る先、実行履歴のテーブルの有無
@@ -32,7 +32,7 @@ setup.md の「2. ユーザーへの質問」に、次を足してまとめて�
 
 ### config
 
-バッチの機能は、ブラウザを使わない project で実行する。`baseURL`、`setup` project、`storageState` は書かない。conventions.md の「既存プロジェクトでも無ければ追加する」5 つのうち、バッチだけのプロジェクトで足すのは json レポータ、.gitignore、.gitattributes の 3 つ。
+バッチの機能は、ブラウザを使わない project で実行する。`setup` project と `storageState` は書かない。`baseURL` は、HTTP の要求で起動するジョブがあるときだけ書く。conventions.md の「既存プロジェクトでも無ければ追加する」5 つのうち、バッチだけのプロジェクトで足すのは json レポータ、.gitignore、.gitattributes の 3 つ。
 
 ```ts
 import { defineConfig } from '@playwright/test';
@@ -67,6 +67,7 @@ export default defineConfig({
 ```
 
 - バッチの上限は、batch project の `timeout`(1 テストの上限)と `expect.timeout`(`expect.poll` の上限)にだけ書く。値は、探索で測った最長の所要時間をユーザーに示して決める。[test-code-rules.md](test-code-rules.md) の「タイムアウトは config の値を使う」は、そのまま守る
+- HTTP の要求で起動するジョブがあるときは、batch project の `use` に `baseURL` と `extraHTTPHeaders`(資格情報と、すべての要求に要るヘッダ)を書く。書き方は [api.md](api.md) の「config」と同じで、`baseURL` にはスキームとホストとポートだけを書く。URL を渡す環境変数は作らない
 - 画面の機能と同じプロジェクトに置くときは、batch project の `testMatch` にバッチの機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
 
 ### データ初期化
@@ -156,7 +157,8 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 
 [test-code-rules.md](test-code-rules.md) の「1. テストは 1 ファイルで完結させる」と「4. 実行とデータ」は、そのまま守る。「2. 待機とタイムアウト」と「3. ロケータ」は、次で読み替える。ヘッダ、句のコメント、test の名前と tag は conventions.md の「テストファイル」と同じ。
 
-- `test` と `expect` は `@playwright/test` から直接 import する(seed fixture は無い)。ブラウザの fixture(`page`、`request`)は受け取らない
+- `test` と `expect` は `@playwright/test` から直接 import する(seed fixture は無い)。`page` は受け取らない
+- HTTP の要求で起動するジョブでは、`request` を受け取り、起動の要求も準備の要求も `request` で送る。Node の `fetch` や HTTP のライブラリは使わない。`request` の要求と応答は、ヘッダと本文ごと trace に残るため。パスの書き方、断られる要求の扱い、trace に認証のヘッダが残ることは、[api.md](api.md) の「テストコードの決まり」と同じ
 - ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)
 - 起動した子プロセスは、ファイルの先頭の変数に入れ、`afterEach` の最初で、まだ動いていれば子プロセスごと止めてから(`process.kill(-job.pid!, 'SIGKILL')`)、データを消す。テストが timeout で終わっても、ジョブは止まらずに動き続け、後片づけの後で DB とファイルを書き換えるため
 - 要求を登録して別のプロセスが実行するジョブは、`expect.poll` で DB の状態(要求の状態、実行履歴の状態)を問い合わせて終わりを待つ。待つ時間を数字で書かない(`setTimeout`、`sleep`)
@@ -171,7 +173,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 - 探索で、ジョブが触らないと確かめた置き場(入力ファイル、出力の置き場)は、`afterEach` で戻さなくてよい
 - 添付するテーブルの行や出力ファイルが大きいとき(目安は 1 MB を超えるとき)は、件数と先頭の数行だけを添付する
 - ジョブが「今日」を DB ではなく OS や実行環境の時計から読むときは、テストを実行する場所、バッチ、DB のタイムゾーンがそろっていることを setup で確かめる。日付の変わり目をまたぐ時刻には実行しない
-- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない。コンテナの中のジョブを起動するときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読み(既定値は config に書く)、`spawn('docker', ['exec', process.env.E2E_BATCH_CONTAINER!, …], { detached: true })` のように起動する
+- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない。HTTP の要求で起動するジョブの URL は config の `baseURL` にだけ書き、テストにはパスだけを書く。コンテナの中のジョブを起動するときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読み(既定値は config に書く)、`spawn('docker', ['exec', process.env.E2E_BATCH_CONTAINER!, …], { detached: true })` のように起動する
 
 ### 例
 
