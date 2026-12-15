@@ -295,6 +295,7 @@ API だけの機能は、ブラウザを使わない `api` project で実行す�
 - `summary`、`includes`、`excludes` は、技術に詳しくない意思決定者が読む前提で、画面と操作の言葉で書く。コードの名前で書かない
 - ユーザーが `questions` の項目に答えたら、その項目を消し、決まったことを `decided` に書く
 - 候補は、ユーザーが決めたら `candidates` から外す。機能にするなら `features` に `未着手` で移す。テストしないなら `features` に `対象外` で移し、`decided` に理由を書く。`candidates` に残るのは、決まっていないものだけ
+- いくつかのジョブや API をまとめた候補から、一部だけを機能にするときは、その分を `features` に移し、まとめた候補の `sources` から外す。残りは候補に残す
 - 対象 URL は書かない(`playwright.config` の `baseURL` に書く)
 
 ## 照合ツール(e2e-trace)
@@ -360,7 +361,7 @@ API だけの機能は、ブラウザを使わない `api` project で実行す�
 | ID 不一致 | 1 つの test の中で、名前先頭の ID と tag の ID が違う(一方にだけある、tag の ID が 2 つ以上、を含む) |
 | 重複 ID | 同じシナリオ ID の Scenario が 2 つ以上、同じ要件 ID の Rule が 2 つ以上、または同じシナリオ ID に結ばれたテストファイルが 2 つ以上 |
 | ID 未付与 | Scenario に有効なシナリオ ID を 1 つに決められない(タグ無し / 名前先頭に ID 無し / タグと名前の ID が違う / タグの ID が複数 / Rule 外 / Rule に要件 ID 無し / 要件番号が Rule と違う)。または、Rule の名前の先頭に要件 ID が無い(配下にシナリオが無くても) |
-| feature-map の形式 | `features/feature-map.json` が無い(`.feature` が 1 つ以上あるとき)、JSON として読めない、中身がオブジェクトでない、必須の欄が無いか空、欄の型が違う、`includes` が空、`status` の値が 4 つのどれでもない、`entry` の値が `batch` と `api` のどちらでもない。候補の欄も同じ。1 つでもあると、下の 3 種を検査しない(直すと出る) |
+| feature-map の形式 | `features/feature-map.json` が無い(`.feature` が 1 つ以上あるとき)、JSON として読めない、中身がオブジェクトでない、必須の欄が無いか空、欄の型が違う、`includes` が空、`status` の値が 4 つのどれでもない。ここまでは候補の欄も同じ。機能の `entry` の値が `batch` と `api` のどちらでもない。1 つでもあると、下の 3 種を検査しない(直すと出る) |
 | feature-map に無い .feature | `features/*.feature` のファイル名(拡張子を除く)が、どの機能の `slug` とも一致しない |
 | .feature の無い機能 | `status` が `定義済み` か `テスト済み` なのに、`features/<slug>.feature` が無い |
 | slug の重なり | `slug` が、機能と候補を合わせた全体で 2 つ以上ある |

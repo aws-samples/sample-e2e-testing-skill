@@ -69,6 +69,7 @@ export default defineConfig({
 - バッチの上限は、batch project の `timeout`(1 テストの上限)と `expect.timeout`(`expect.poll` の上限)にだけ書く。値は、探索で測った最長の所要時間をユーザーに示して決める。[test-code-rules.md](test-code-rules.md) の「タイムアウトは config の値を使う」は、そのまま守る
 - HTTP の要求で起動するジョブがあるときは、batch project の `use` に `baseURL` と `extraHTTPHeaders`(資格情報と、すべての要求に要るヘッダ)を書く。書き方は [api.md](api.md) の「config」と同じで、`baseURL` にはスキームとホストとポートだけを書く。URL を渡す環境変数は作らない
 - 画面の機能と同じプロジェクトに置くときは、batch project の `testMatch` にバッチの機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
+- API の機能と同じプロジェクトに置くときも、batch project と api project の `testMatch` に、それぞれの機能のディレクトリを書く。書かないと、どのテストも両方の project で走る
 
 ### データ初期化
 
@@ -176,6 +177,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 - テストの中で「今日」が要るときは、アプリが「今日」を持つ所(業務日付のテーブルなど)があれば、そこから読む。無ければ DB から読む(`current_date`)。テストの中で `new Date()` から日付を作らない
 - 実行履歴の「最後の実行」を読んでよいのは、`workers: 1` のときだけ。要求を登録するジョブでは、登録で返った ID でたどる。起動の応答が ID を返さないときは、起動の前に、そのジョブの実行履歴の最大の ID を控え、それより大きく、同じジョブの名前の行を待つ。アプリの中のスケジューラが、ほかのジョブの行を足すことがあるため
 - シナリオ固有の入力ファイルは、テストの中に文字列で書いて `beforeEach` かテストの最初で置く。`afterEach` で、テストが足した行を消し、入力ファイルと出力ファイルの置き場をベースライン状態に戻す
+- Given の準備の要求(アプリの日付を決める、など)も、テストの本文の Given の句の下で送ってよい。戻すのは `afterEach` で、DB を丸ごと戻すときは、その初期化で戻る
 - ジョブがベースラインの行を消す、書き換えるときは、`beforeEach` でその行を控え(同じ接続の一時テーブルに `CREATE TEMP TABLE … AS SELECT *`)、`afterEach` で戻す。この控えは、Then が言うカラムだけでなく全部のカラムを取る
 - ジョブが書き換えるテーブルが多く、控える行を決めきれないときは、`npm run e2e:reset-data` が速ければ(目安は数秒)、`afterEach` で呼んで DB を丸ごと戻してよい。呼ぶときは `spawn('npm run e2e:reset-data', { shell: true, stdio: 'inherit' })` と `once(…, 'close')` を使い、`spawnSync` と `execSync` は使わない。`shell: true` は、Windows で `npm` が `npm.cmd` になるため。戻す前に、テストの DB の接続を閉じる
 - `afterEach` で DB を丸ごと戻すときは、そのテストが起動したジョブが終わるまで待つ、そのジョブの実行履歴の行を添付する、初期化する、の順にする。丸ごと戻すと実行履歴の行も消えるので、失敗の診断で読めるように添付で残す。添付をテストの本文でなく `afterEach` でするのは、本文の途中で落ちても残すため

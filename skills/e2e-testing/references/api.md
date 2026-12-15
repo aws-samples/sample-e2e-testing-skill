@@ -71,6 +71,7 @@ export default defineConfig({
 - 資格情報は `use.extraHTTPHeaders` の `Authorization` に、環境変数から作った値で書く。トークンや API キーも、そのヘッダの名前で同じ所に書く。テナントの ID など、すべての要求に要るヘッダも同じ所に書く
 - `httpCredentials` は使わない。既定では、サーバーが `WWW-Authenticate` つきの 401 を返したときにしか資格情報を送らず、`test.use` でも外せないため
 - 画面の機能と同じプロジェクトに置くときは、api project の `testMatch` に API の機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
+- バッチの機能と同じプロジェクトに置くときも、api project と batch project の `testMatch` に、それぞれの機能のディレクトリを書く。書かないと、どのテストも両方の project で走る
 
 ### ロール
 
@@ -183,6 +184,7 @@ playwright-cli の実演の代わりに、探索と同じように API を実際
 - 状態のコードは `response.status()`、本文は `await response.json()` で読む。本文は、Then が言う欄だけを確かめる。時刻や作られた ID のように呼ぶたびに変わる欄があるので、本文を丸ごと比べない
 - 応答の状態のコードと本文を `testInfo.attach` で添付する。Then で確かめたテーブルの行も添付する
 - 作られた行は、応答で返った ID でたどる
+- Given の準備の呼び出し(データを作る、アプリの日付を決める)は、`beforeEach` でも、テストの本文の Given の句の下でもよい。作った物は `afterEach` で消す。`afterEach` で使う ID は、ファイルの先頭の変数に入れる
 - DB の読み方、「変わっていない」の確かめ方、「今日」の読み方、データの投入と後片づけは、[batch.md](batch.md) の「テストコードの決まり」と同じ
 - タイムアウトは config の値を使う。`test.setTimeout()` と、要求の `{ timeout: ... }` で上書きしない
 - trace と HTML レポートには、要求のヘッダ(認証のヘッダを含む)と本文が残る。テスト用の資格情報だけを使う
