@@ -25,7 +25,7 @@ setup.md の「2. ユーザーへの質問」に、次を足してまとめて�
 1. 起動の入口。ジョブごとの起動コマンド(シェル、`java -cp …`、`docker compose run …`、`kubectl …`)か、要求の登録先(テーブル、API)。常駐プロセスが要るか、誰が起動しておくか。入口が API なら、[api.md](api.md) の「ユーザーへの質問に足すこと」の URL、認証の方式、すべての要求に要るヘッダも聞く
 2. テストを実行する場所から、その入口に届くか。届かなければ、届く方法(同じホストで実行する、ランタイムを使えるようにする、コンテナの中のコマンドを呼べるようにする)をユーザーと決めてから進む。ジョブがコンテナやリモートの中で動くときは、テストの側の子プロセスを止めてもジョブが止まらないことがあるので、ジョブを止める手段も決める。要求で起動してアプリの中で動くジョブには、止める手段が無いことがある。無ければ、そのことと、ジョブが終わらないときの手(アプリの再起動など)を決める
 3. 入力の置き場(入力ファイルのパス、入力になるテーブル)と、出力の場所(出力ファイルのパス、更新されるテーブル)
-4. 終了コードの決まり(正常、警告、業務エラー、異常の値)、ログの出る先、実行履歴のテーブルの有無。要求で起動するジョブでは、起動の要求の応答(状態のコード、起動の ID が返るか)と、実行履歴の状態の値
+4. 終了コードの決まり(正常、警告、業務エラー、異常の値)、ログの出る先、実行履歴のテーブルの有無。要求で起動するジョブでは、起動の要求の応答(状態のコード、起動の ID が返るか)、実行履歴の状態の値、ジョブが実行中かどうかがどこで分かるか(実行履歴の行、ジョブの一覧の印など)と、実行履歴の行がいつ出るか(起動したとき、終わったとき)
 5. いちばん長いジョブの所要時間の見込み
 6. 日付の引数と、ジョブが「今日」を読む所(アプリの「今日」と同じ所か、OS や DB の時計か)。アプリの「今日」の置き場と進め方、タイムゾーン、アプリの中のスケジューラは、setup.md の「2. ユーザーへの質問」4 で聞く
 7. やり直しの手段(同じ引数でもう一度起動できるか、途中から再開する指定があるか)
@@ -97,7 +97,7 @@ seed への attach の代わりに、ベースライン状態からジョブを�
 1. 終了コード(要求で起動するジョブでは、起動の要求の応答)
 2. ログ(標準出力、標準エラー、ログファイル)の、件数とエラーの行
 3. 業務テーブルの変化(件数と、変わった行)
-4. 実行履歴のテーブルの、そのジョブの状態(あれば。状態の値が 2 つあれば両方)
+4. 実行履歴のテーブルの、そのジョブの状態(あれば。状態の値が 2 つあれば両方)。要求で起動するジョブでは、動いている間にも読み、実行中がどこで分かるか(実行履歴の行が起動したときに出るか、終わった後に出るか、ほかの所に実行中の印があるか)も控える
 5. 入力ファイルと出力ファイルの置き場の変化(増えたファイル、名前の変わったファイル、消えたファイル)
 
 変わった行が多いときは、件数、境目の行、最小と最大の値で控えてよい。
@@ -167,7 +167,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 - ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)
 - 起動した子プロセスは、ファイルの先頭の変数に入れ、`afterEach` の最初で、まだ動いていれば子プロセスごと止めてから(`process.kill(-job.pid!, 'SIGKILL')`)、データを消す。テストが timeout で終わっても、ジョブは止まらずに動き続け、後片づけの後で DB とファイルを書き換えるため
 - 要求を登録して別のプロセスが実行するジョブは、`expect.poll` で DB の状態(要求の状態、実行履歴の状態)を問い合わせて終わりを待つ。待つ時間を数字で書かない(`setTimeout`、`sleep`)
-- 要求で起動してアプリの中で動くジョブには、止める子プロセスが無い。`afterEach` の最初で、動いているジョブが無くなるまで、`expect.poll` で実行履歴を問い合わせて待つ。この待ちが切れると、ジョブは動いたままで、その後の後片づけも走らないので、次のテストは汚れた DB で走る。待ちが切れたテストがあれば、その後のテストの失敗より先に、これを直す
+- 要求で起動してアプリの中で動くジョブには、止める子プロセスが無い。`afterEach` の最初で、そのテストが起動したジョブが終わるまで、`expect.poll` で待つ。待つ所は、実行中か終わったかが分かる所として探索で確かめた所(実行履歴の行の状態、ジョブの一覧の実行中の印、要求の状態など)にする。実行履歴で待つときは、起動の前に控えた ID より後の、そのジョブの行だけを見て、その行が出て、実行中でない状態になるまで待つ。実行履歴に、ジョブが終わった後にしか行が出ないアプリもあり、そこでは実行中の行の数を数えても、ジョブが動いている間に 0 ですぐに通る。前の実行の跡の、実行中のまま残った行も、ID とジョブの名前で絞らないと、待ちが切れる元になる。起動の要求が受け付けられなかったテストでは待たない。この待ちが切れると、ジョブは動いたままで、その後の後片づけも走らないので、次のテストは汚れた DB で走る。待ちが切れたテストがあれば、その後のテストの失敗より先に、これを直す
 - タイムアウトは config の batch project の値を使う。`test.setTimeout()`、`{ timeout: ... }`、`spawn` の `timeout` で上書きしない。timeout が出たら、値を伸ばす前に、添付したログと実行履歴でジョブが何をしていたかを確かめる
 - 標準出力と標準エラーを集め、終了コードと一緒に `testInfo.attach` で添付する。Then で確かめたテーブルの行と出力ファイルも添付する。添付は HTML レポートに入り、証跡になる
 - 常駐プロセスやアプリの中で動くジョブのログは、探索と同じく、起動の前に控えた長さか時刻から後ろだけを読み、ジョブの名前の入った行で確かめて添付する。コンテナのログを読むときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読む
@@ -178,7 +178,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 - シナリオ固有の入力ファイルは、テストの中に文字列で書いて `beforeEach` かテストの最初で置く。`afterEach` で、テストが足した行を消し、入力ファイルと出力ファイルの置き場をベースライン状態に戻す
 - ジョブがベースラインの行を消す、書き換えるときは、`beforeEach` でその行を控え(同じ接続の一時テーブルに `CREATE TEMP TABLE … AS SELECT *`)、`afterEach` で戻す。この控えは、Then が言うカラムだけでなく全部のカラムを取る
 - ジョブが書き換えるテーブルが多く、控える行を決めきれないときは、`npm run e2e:reset-data` が速ければ(目安は数秒)、`afterEach` で呼んで DB を丸ごと戻してよい。呼ぶときは `spawn('npm run e2e:reset-data', { shell: true, stdio: 'inherit' })` と `once(…, 'close')` を使い、`spawnSync` と `execSync` は使わない。`shell: true` は、Windows で `npm` が `npm.cmd` になるため。戻す前に、テストの DB の接続を閉じる
-- `afterEach` で DB を丸ごと戻すときは、動いているジョブが無くなるまで待つ、そのテストで起動したジョブの実行履歴の行を添付する、初期化する、の順にする。丸ごと戻すと実行履歴の行も消えるので、失敗の診断で読めるように添付で残す。添付をテストの本文でなく `afterEach` でするのは、本文の途中で落ちても残すため
+- `afterEach` で DB を丸ごと戻すときは、そのテストが起動したジョブが終わるまで待つ、そのジョブの実行履歴の行を添付する、初期化する、の順にする。丸ごと戻すと実行履歴の行も消えるので、失敗の診断で読めるように添付で残す。添付をテストの本文でなく `afterEach` でするのは、本文の途中で落ちても残すため
 - 探索で、ジョブが触らないと確かめた置き場(入力ファイル、出力の置き場)は、`afterEach` で戻さなくてよい
 - 添付するテーブルの行や出力ファイルが大きいとき(目安は 1 MB を超えるとき)は、件数と先頭の数行だけを添付する
 - ジョブが「今日」を DB ではなく OS や実行環境の時計から読むときは、テストを実行する場所、バッチ、DB、アプリの設定(テナントやユーザーごとのタイムゾーン)のタイムゾーンがそろっていることを setup で確かめる。そろわないときは、ジョブが使うタイムゾーンを確かめる。どのタイムゾーンでも、日付の変わり目をまたぐ時刻には実行しない
@@ -281,37 +281,45 @@ test('REQ-001-1 正しい更新ファイルの全行が登録される', { tag: 
     .toBe('COMPLETED');
 ```
 
-HTTP の要求で起動し、アプリの中で動くジョブ。起動の応答が ID を返さず、ジョブを止める手段も無いので、起動の前に実行履歴の最大の ID を控えて待ち、`afterEach` で DB を丸ごと戻す:
+HTTP の要求で起動し、アプリの中で動くジョブ。起動の応答が ID を返さず、ジョブを止める手段も無いので、起動の前に実行履歴の最大の番号を控え、それより後の、このジョブの行で待つ。`afterEach` で DB を丸ごと戻す:
 
 ```ts
-// feature: features/daily-close.feature
-// scenario: REQ-003-1 締めのジョブは、アプリの日付の前日までの注文を締める
+// feature: features/coupon-expiry.feature
+// scenario: REQ-003-1 有効期限がアプリの日付より前のクーポンが使えなくなる
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { Client } from 'pg';
 
 let db: Client;
-let lastRunId = 0;
+let lastRunNo = 0;
+let jobStarted = false;
+// このジョブの実行履歴のうち、起動の前に控えた番号より後の行
+const runsOfThisTest =
+  "SELECT run_no, run_state, run_result FROM job_runs WHERE job_code = 'expire-coupons' AND run_no > $1 ORDER BY run_no";
 
 test.beforeEach(async () => {
+  jobStarted = false;
   db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
   await db.connect();
-  // 起動の応答が ID を返さないので、起動の前に、このジョブの実行履歴の最大の ID を控える
-  lastRunId = (await db.query("SELECT coalesce(max(id), 0)::int AS id FROM job_run_history WHERE job_name = 'DAILY_CLOSE'")).rows[0].id;
+  // 起動の応答が番号を返さないので、起動の前に、このジョブの実行履歴の最大の番号を控える
+  lastRunNo = (await db.query("SELECT coalesce(max(run_no), 0)::int AS n FROM job_runs WHERE job_code = 'expire-coupons'")).rows[0].n;
 });
 
 test.afterEach(async ({}, testInfo) => {
-  // 動いているジョブが無くなるまで待つ(止める手段が無いため)
-  await expect
-    .poll(async () => (await db.query("SELECT count(*)::int AS n FROM job_run_history WHERE status = 'RUNNING'")).rows[0].n)
-    .toBe(0);
+  // このテストが起動したジョブが終わるまで待つ(止める手段が無いため)。探索で、終わりは実行履歴の行で分かると確かめた。
+  // 実行中の行を書かないアプリでも待てるように、控えた番号より後の、このジョブの行があり、どれも実行中でない、を待つ
+  if (jobStarted) {
+    await expect
+      .poll(async () => {
+        const { rows } = await db.query(runsOfThisTest, [lastRunNo]);
+        return rows.length > 0 && rows.every((row) => row.run_state !== 'running');
+      })
+      .toBe(true);
+  }
   // 丸ごと戻すと消えるので、このテストで起動したジョブの実行履歴の行を添付する
-  const history = await db.query(
-    "SELECT id, job_name, status, exit_code FROM job_run_history WHERE job_name = 'DAILY_CLOSE' AND id > $1 ORDER BY id",
-    [lastRunId],
-  );
-  await testInfo.attach('job-run-history', { body: JSON.stringify(history.rows, null, 2), contentType: 'application/json' });
+  const runs = await db.query(runsOfThisTest, [lastRunNo]);
+  await testInfo.attach('job-runs', { body: JSON.stringify(runs.rows, null, 2), contentType: 'application/json' });
   await db.end();
   // DB を丸ごとベースラインに戻す
   const reset = spawn('npm run e2e:reset-data', { shell: true, stdio: 'inherit' });
@@ -319,32 +327,34 @@ test.afterEach(async ({}, testInfo) => {
   expect(code).toBe(0);
 });
 
-test('REQ-003-1 締めのジョブは、アプリの日付の前日までの注文を締める', { tag: '@REQ-003-1' }, async ({ request }, testInfo) => {
+test('REQ-003-1 有効期限がアプリの日付より前のクーポンが使えなくなる', { tag: '@REQ-003-1' }, async ({ request }, testInfo) => {
   // Given: アプリの日付が 2026-01-15 である
-  const date = await request.put('/app/api/v1/business-date', { data: { date: '2026-01-15' } });
-  expect(date.status()).toBe(200);
-  // And: 注文日が 2026-01-14 までの、締めていない注文が 3 件ある
-  const openOrders = "SELECT count(*)::int AS n FROM orders WHERE order_date <= DATE '2026-01-14' AND status <> 'CLOSED'";
-  expect((await db.query(openOrders)).rows).toEqual([{ n: 3 }]);
-  // When: 締めのジョブを、起動の API(POST /app/api/v1/jobs/DAILY_CLOSE/run)で起動する
-  const started = await request.post('/app/api/v1/jobs/DAILY_CLOSE/run');
+  const clock = await request.put('/app/api/v1/test-clock', { data: { today: '2026-01-15' } });
+  expect(clock.status()).toBe(200);
+  // And: 有効期限が 2026-01-14 までの、使えるクーポンが 3 枚ある
+  const expiredButValid = "SELECT count(*)::int AS n FROM coupons WHERE valid_until <= DATE '2026-01-14' AND is_valid";
+  expect((await db.query(expiredButValid)).rows).toEqual([{ n: 3 }]);
+  // When: クーポンの期限切れのジョブを、起動の API(POST /app/api/v1/jobs/expire-coupons/start)で起動する
+  const started = await request.post('/app/api/v1/jobs/expire-coupons/start');
+  jobStarted = started.status() === 202;
   // Then: 起動の要求が 202 で受け付けられる
   expect(started.status()).toBe(202);
-  // And: その起動の実行履歴の行の状態が COMPLETED になる
-  const run = "SELECT status, exit_code FROM job_run_history WHERE job_name = 'DAILY_CLOSE' AND id > $1 AND status <> 'RUNNING' ORDER BY id";
-  await expect.poll(async () => (await db.query(run, [lastRunId])).rows.map((row) => row.status)).toEqual(['COMPLETED']);
-  // And: その起動の実行履歴の行の終了の値が COMPLETED になる
-  expect((await db.query(run, [lastRunId])).rows.map((row) => row.exit_code)).toEqual(['COMPLETED']);
-  // And: 注文日が 2026-01-14 までの注文が、すべて締め済みになる
-  const { rows } = await db.query(openOrders);
-  await testInfo.attach('open-orders', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
+  // And: その起動の実行履歴の行の状態が succeeded になる
+  await expect
+    .poll(async () => (await db.query(runsOfThisTest, [lastRunNo])).rows.map((row) => row.run_state))
+    .toEqual(['succeeded']);
+  // And: その起動の実行履歴の行の結果が changed になる
+  expect((await db.query(runsOfThisTest, [lastRunNo])).rows.map((row) => row.run_result)).toEqual(['changed']);
+  // And: 有効期限が 2026-01-14 までのクーポンが、すべて使えなくなる
+  const { rows } = await db.query(expiredButValid);
+  await testInfo.attach('coupons', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
   expect(rows).toEqual([{ n: 0 }]);
 });
 ```
 
 ## running の読み替え
 
-- 「1. データ初期化」の前に、前の実行のジョブが残っていないことを確かめる(プロセスの一覧、実行履歴の実行中の行)。残っていれば止めてから初期化する。プロセスが無いのに実行中のままの行(前に途中で止めたジョブの跡)は、消さずに報告に書いて進める。対象のジョブの行なら、「最後の実行」を読むテストが誤らないかを確かめる
+- 「1. データ初期化」の前に、前の実行のジョブが残っていないことを確かめる(プロセスの一覧と、実行履歴の実行中の行など、探索で実行中が分かると確かめた所)。残っていれば止めてから初期化する。プロセスが無いのに実行中のままの行(前に途中で止めたジョブの跡)は、消さずに報告に書いて進める。対象のジョブの行なら、「最後の実行」を読むテストや、実行中の行で待つテストが誤らないかを確かめる
 - 常駐プロセスが要る機能があれば、全体実行の前に動いていることを確かめる。止まっていれば、起動をユーザーに依頼するか、決めてある手順で起動する
 - 「2. 全体実行」から「5. 報告」はそのまま行う。`--trace on` も付ける(ブラウザが無くても、テストの各ステップと添付が trace に残る)
 - `evidence/<実行ID>/summary.md` の対象環境に、バッチの版(コミットか配布物の版)、アプリの「今日」(アプリが自分で持つ日付があればそれ、無ければ DB の今日の日付)、タイムゾーンを書く
