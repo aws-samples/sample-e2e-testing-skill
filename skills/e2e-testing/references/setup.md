@@ -28,7 +28,7 @@ npx --no-install playwright --version
 - テストのファイルを書く機械と、テストを実行する機械が違うときは(リモートの環境で実行する、など)、次のようにする:
   - ファイルの正は、書く機械に 1 つだけ置く。実行する機械には、そこから送る
   - 実行する機械で変わった物(依存を入れて変わった package.json と lock ファイルなど)は、すぐ書く機械に戻す。次に送るときに、古い物で上書きしないため
-  - 生成物(`test-results/`、`evidence/`、`features/last-run.json`、`features/viewer/`)は、実行する機械で作って、書く機械に戻す
+  - 生成物(`test-results/`、`evidence/`、`features/last-run.json`、`features/viewer/`)は、実行する機械で作って、書く機械に戻す。ビューアは、スキルの `viewer/build.mjs` を実行する機械に送って、そこで作る
 
 ## 2. ユーザーへの質問
 
