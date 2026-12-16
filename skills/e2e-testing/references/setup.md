@@ -5,7 +5,7 @@
 ## 1. 前提条件とワークスペースの確認
 
 ```bash
-node --version                         # 22.18 以上か
+node --version                         # 22.18 以上か(テストを実行する機械で)
 playwright-cli --version               # playwright-cli コマンドが動くか
 npx playwright cli --version           # playwright-cli が無いときは、こちらで確かめる
 
@@ -25,6 +25,10 @@ npx --no-install playwright --version
   - 環境変数を前に置くコマンド(`PLAYWRIGHT_HTML_OPEN=never npx playwright test …`)は、`$env:PLAYWRIGHT_HTML_OPEN='never'; npx playwright test …` のように `$env:名前='値';` を前に置く形にする。同じシェルのセッションでは 1 回設定すればよい
   - `mkdir -p` は `-p` を外す(PowerShell の `mkdir` は親のディレクトリも作る)
   - `npm` / `npx` が「このシステムではスクリプトの実行が無効になっているため…」のエラーで止まるときは、`npm.cmd` / `npx.cmd` を使う。PowerShell の実行ポリシーは変えない(変える必要があるなら、ユーザーの了承を得る)
+- テストのファイルを書く機械と、テストを実行する機械が違うときは(リモートの環境で実行する、など)、次のようにする:
+  - ファイルの正は、書く機械に 1 つだけ置く。実行する機械には、そこから送る
+  - 実行する機械で変わった物(依存を入れて変わった package.json と lock ファイルなど)は、すぐ書く機械に戻す。次に送るときに、古い物で上書きしないため
+  - 生成物(`test-results/`、`evidence/`、`features/last-run.json`、`features/viewer/`)は、実行する機械で作って、書く機械に戻す
 
 ## 2. ユーザーへの質問
 

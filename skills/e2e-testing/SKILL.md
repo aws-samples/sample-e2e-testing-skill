@@ -23,7 +23,7 @@ description: "ブラウザで利用者と同じように操作して確かめる
 
 - playwright-cli スキルが使えること。ブラウザ操作、テストのデバッグ実行(`--debug=cli` / attach)、コード生成は playwright-cli スキルの手順で行い、本スキルには書かない
 - playwright-cli コマンドが動くこと
-- Node.js 22.18 以上であること(照合ツールを型ストリップで直接実行し、表とレビュー用 CSV のビルドにも使うため)
+- テストを実行する機械の Node.js が 22.18 以上であること(照合ツールを型ストリップで直接実行し、表とレビュー用 CSV のビルドにも使うため)
 
 バッチと API の機能だけを扱うときは、playwright-cli スキルと playwright-cli コマンドは確かめない。読み替えは [batch.md](references/batch.md) と [api.md](references/api.md) の「前提条件の読み替え」にある。
 
