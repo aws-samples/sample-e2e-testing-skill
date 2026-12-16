@@ -67,7 +67,7 @@ export default defineConfig({
 ```
 
 - バッチの上限は、batch project の `timeout`(1 テストの上限)と `expect.timeout`(`expect.poll` の上限)にだけ書く。値は、探索で測った最長の所要時間をユーザーに示して決める。[test-code-rules.md](test-code-rules.md) の「タイムアウトは config の値を使う」は、そのまま守る
-- HTTP の要求で起動するジョブがあるときは、batch project の `use` に `baseURL` と `extraHTTPHeaders`(資格情報と、すべての要求に要るヘッダ)を書く。書き方は [api.md](api.md) の「config」と同じで、`baseURL` にはスキームとホストとポートだけを書く。URL を渡す環境変数は作らない(config の外のスクリプトの URL は、下の「データ初期化」のとおり)
+- HTTP の要求で起動するジョブがあるときは、batch project の `use` に `baseURL` と `extraHTTPHeaders`(資格情報と、すべての要求に要るヘッダ)を書く。書き方は [api.md](api.md) の「config」と同じで、`baseURL` にはスキームとホストとポートだけを書く。URL を渡す環境変数は作らない。config の外のスクリプトでの URL の書き方は、下の「データ初期化」にある
 - 画面の機能と同じプロジェクトに置くときは、batch project の `testMatch` にバッチの機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
 - API の機能と同じプロジェクトに置くときも、batch project と api project の `testMatch` に、それぞれの機能のディレクトリを書く。書かないと、どのテストも両方の project で走る
 
