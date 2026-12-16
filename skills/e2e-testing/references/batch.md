@@ -37,7 +37,7 @@ setup.md の「2. ユーザーへの質問」に、次を足してまとめて�
 ```ts
 import { defineConfig } from '@playwright/test';
 
-// バッチの置き場と、ベースラインの元(入力ファイルの原本など)の置き場。対象はここにだけ書く
+// バッチの置き場と、ベースラインの元(入力ファイルの原本など)の置き場。テストのコードでは、対象はここにだけ書く
 process.env.E2E_BATCH_HOME ??= 'app';
 process.env.E2E_BATCH_BASELINE ??= 'app-src';
 // DB の接続先は環境変数 E2E_DATABASE_URL で受け取り、値を書かない
