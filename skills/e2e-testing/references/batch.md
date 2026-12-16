@@ -67,7 +67,7 @@ export default defineConfig({
 ```
 
 - バッチの上限は、batch project の `timeout`(1 テストの上限)と `expect.timeout`(`expect.poll` の上限)にだけ書く。値は、探索で測った最長の所要時間をユーザーに示して決める。[test-code-rules.md](test-code-rules.md) の「タイムアウトは config の値を使う」は、そのまま守る
-- HTTP の要求で起動するジョブがあるときは、batch project の `use` に `baseURL` と `extraHTTPHeaders`(資格情報と、すべての要求に要るヘッダ)を書く。書き方は [api.md](api.md) の「config」と同じで、`baseURL` にはスキームとホストとポートだけを書く。URL を渡す環境変数は作らない
+- HTTP の要求で起動するジョブがあるときは、batch project の `use` に `baseURL` と `extraHTTPHeaders`(資格情報と、すべての要求に要るヘッダ)を書く。書き方は [api.md](api.md) の「config」と同じで、`baseURL` にはスキームとホストとポートだけを書く。URL を渡す環境変数は作らない(config の外のスクリプトの URL は、下の「データ初期化」のとおり)
 - 画面の機能と同じプロジェクトに置くときは、batch project の `testMatch` にバッチの機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
 - API の機能と同じプロジェクトに置くときも、batch project と api project の `testMatch` に、それぞれの機能のディレクトリを書く。書かないと、どのテストも両方の project で走る
 
@@ -78,7 +78,7 @@ export default defineConfig({
 - 入力ファイルを、ベースラインの中身に戻す(ジョブが名前を変えたり消したりするため)
 - 出力ファイルの置き場を空にする(前の出力が残っていると、やり直しのジョブが失敗することがある)
 - 実行履歴のテーブルは消さない。ただし、実行履歴が業務の DB と同じ所にあり、DB を丸ごとベースラインに戻すとき(テンプレートから作り直す、など)は、一緒に戻ってよい。そのときは、テストの `afterEach` で、戻す前に実行履歴の行を添付して残す。添付の順は「テストコードの決まり」に書く
-- 初期化スクリプトを作るときは `scripts/e2e-reset-data.mjs` に置き、`npm run e2e:reset-data` から呼ぶ。バッチの置き場と DB の接続先は、config と同じ環境変数から読む。config の外で動くので、置き場の既定値は config と同じ値をもう一度書き、変えるときは両方を直す
+- 初期化スクリプトを作るときは `scripts/e2e-reset-data.mjs` に置き、`npm run e2e:reset-data` から呼ぶ。バッチの置き場と DB の接続先は、config と同じ環境変数から読む。config の外で動くスクリプト(初期化、ベースラインを作る)では、置き場の既定値と、要るときはアプリの URL を、config と同じ値でもう一度書き、変えるときは全部を直す
 - ベースラインのデータが「今日」から作られるとき(今日から 90 日前までの予約、など)は、そのことを `baseline_data` に書く。日付の入った期待値をテストに固定で書けなくなるため
 
 ### seed は作らない
@@ -188,7 +188,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 - 探索で、ジョブが触らないと確かめた置き場(入力ファイル、出力の置き場)は、`afterEach` で戻さなくてよい
 - 添付するテーブルの行や出力ファイルが大きいとき(目安は 1 MB を超えるとき)は、件数と先頭の数行だけを添付する
 - ジョブが「今日」を、アプリが持つ日付でなく、OS、実行環境、DB の時計から読むときは、[setup.md](setup.md) の「2. ユーザーへの質問」4 のタイムゾーンがそろっていることを setup で確かめる。そろわないときは、ジョブが使うタイムゾーンを確かめる。どのタイムゾーンでも、日付の変わり目をまたぐ時刻には実行しない
-- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない。HTTP の要求で起動するジョブの URL は config の `baseURL` にだけ書き、テストにはパスだけを書く。コンテナの中のジョブを起動するときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読み(既定値は config に書く)、`spawn('docker', ['exec', process.env.E2E_BATCH_CONTAINER!, …], { detached: true })` のように起動する
+- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない。テストのコードでは、HTTP の要求で起動するジョブの URL を config の `baseURL` にだけ書き、テストにはパスだけを書く。コンテナの中のジョブを起動するときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読み(既定値は config に書く)、`spawn('docker', ['exec', process.env.E2E_BATCH_CONTAINER!, …], { detached: true })` のように起動する
 
 ### 例
 

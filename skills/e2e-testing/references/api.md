@@ -19,7 +19,7 @@ API のテストは、API の入口から DB まで本物の構成要素をつ�
 
 ### ユーザーへの質問に足すこと
 
-setup.md の「2. ユーザーへの質問」に、次を足してまとめて聞く。答えは `features/feature-map.json` の `baseline_data` と、その機能の `includes`、`sources` に書く。API の URL は config の `baseURL` にだけ書く。
+setup.md の「2. ユーザーへの質問」に、次を足してまとめて聞く。答えは `features/feature-map.json` の `baseline_data` と、その機能の `includes`、`sources` に書く。API の URL は、テストのコードでは config の `baseURL` にだけ書く。
 
 1. API の URL(スキーム、ホスト、ポートと、アプリの根元のパス)と、API の一覧の置き場(OpenAPI の定義、ルートの定義、API の文書)
 2. テストを実行する場所から、その URL に届くか。届かなければ、届く方法(同じホストで実行する、ポートを開ける)をユーザーと決めてから進む
