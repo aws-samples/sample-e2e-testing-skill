@@ -9,6 +9,7 @@
 ├── features/
 │   ├── feature-map.json          # 機能一覧と進捗状態
 │   ├── last-run.json             # 最後の全体実行の結果の控え(照合ツールが書く。コミットする)
+│   ├── reading-log.md            # 読んだ物の控え(SKILL.md の「読んだ物の控え」。エージェントが書き足す。照合ツールは読まない。コミットする)
 │   ├── <機能スラッグ>.feature     # 機能ごとの Gherkin
 │   └── viewer/                   # 要件とシナリオの表とレビュー用 CSV(スキルの viewer/build.mjs が作る。コミットする)
 │       ├── index.html            #   ブラウザで直接開く

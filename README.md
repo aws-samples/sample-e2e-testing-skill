@@ -122,6 +122,7 @@ mainブランチの最新が入ります。更新があるかは`npx skills chec
 features/
 ├── feature-map.json      # 機能一覧と進捗(再開の起点)。要件文で使うアプリ名 `app`、カバレッジを使う場合は計測コマンドもここに記録
 ├── last-run.json         # 最後の全体実行の結果の控え(照合ツールが書く。手編集禁止。コミットする)
+├── reading-log.md        # エージェントが読んだソースと資料の控え(読んだ所と目的。コミットする)
 ├── <機能>.feature        # Gherkin のテストシナリオ(英語キーワード+日本語本文)。Rule に要件 ID 付きの EARS 要件文、Scenario にテストシナリオ ID(タグ + 名前先頭)
 └── viewer/               # 要件とテストシナリオの表(index.html。ブラウザで直接開く)とレビュー用の CSV(review.csv)。ビューアが作り直す(手編集禁止。コミットする)
 scripts/
