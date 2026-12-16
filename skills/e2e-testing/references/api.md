@@ -83,6 +83,8 @@ API の機能のロールは、storage-state の代わりに `extraHTTPHeaders` 
 | 資格情報なしで呼ぶ | `extraHTTPHeaders` から `Authorization` だけを外す。ほかに要るヘッダが無ければ `test.use({ extraHTTPHeaders: {} });` |
 | ロールの記述が無い | 何も書かない(既定ロール) |
 
+資格情報なしのテストで、Given を API で決められないとき(資格情報が外れているため)は、ベースラインの値を DB で確かめる形にする。
+
 ```ts
 // 既定以外のロール(管理者)。資格情報は環境変数 E2E_API_ADMIN_USER と E2E_API_ADMIN_PASSWORD で受け取る
 test.use({
