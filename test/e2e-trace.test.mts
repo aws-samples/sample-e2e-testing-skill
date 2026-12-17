@@ -822,15 +822,17 @@ test('empty: 引数なしは終了コード 0、features/ を作らず、集計�
   assert.equal(finalLine(r.stdout), '書き出しなし');
 });
 
-test('empty に features/reading-log.md だけを置いても(setup の前から書く読んだ物の控え)、終了コード 0 で、標準出力は empty と同じ。features/ にほかの物を作らない', () => {
+test('empty に読んだ物の控え(features/reading-log.md と features/reading-log/ の下のファイル。setup の前から書く)だけを置いても、終了コード 0 で、標準出力は empty と同じ。features/ にほかの物を作らない', () => {
   const empty = runTool('empty');
   const dir = copyFixture('empty');
-  fs.mkdirSync(path.join(dir, 'features'));
+  fs.mkdirSync(path.join(dir, 'features', 'reading-log'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'features', 'reading-log.md'), '# 読んだ物の控え\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'features', 'reading-log', 'grep-1.txt'), 'src/a.ts:1\n', 'utf8');
   const r = runToolIn(dir);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, empty.stdout);
-  assert.deepEqual(fs.readdirSync(path.join(dir, 'features')), ['reading-log.md']);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'features')).sort(), ['reading-log', 'reading-log.md']);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'features', 'reading-log')), ['grep-1.txt']);
 });
 
 // ---- 細則(consistent のコピーを 1 箇所だけ加工した変種で検証する。results.json の読み取り・名前先頭 ID の境界・入力の欠落・書き出しの失敗) ----

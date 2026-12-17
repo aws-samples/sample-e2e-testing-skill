@@ -95,7 +95,7 @@ npx --no-install playwright --version
 
 1. スキルの `scripts/e2e-trace.mts` を、プロジェクトの `scripts/e2e-trace.mts` にコピーする(ファイル名を変えない。`tests/` の下に置かない)。ファイルの中の `export const TRACE_TOOL_VERSION = <整数>;` の行が照合ツールの版で、作業の最初に SKILL.md の「照合ツールの版の確認」でスキルの原本と比べる
 2. package.json の `scripts` に `"e2e:trace": "node scripts/e2e-trace.mts"` を足す
-3. `features/` に `reading-log.md` のほかの物が無く、`tests/e2e/` が無い状態で次を実行し、終了コードが `0` であることを確かめる(実行に使ったツールが返す終了コードで見る):
+3. `features/` に、読んだ物の控え(`reading-log.md` と `reading-log/`)のほかの物が無く、`tests/e2e/` が無い状態で次を実行し、終了コードが `0` であることを確かめる(実行に使ったツールが返す終了コードで見る):
 
    ```bash
    npm run e2e:trace
