@@ -8,6 +8,8 @@ Windows(PowerShell)で実行するときのコマンドの読み替えは [setup
 
 ### 1. データ初期化
 
+環境を立て直した後は、先に [setup.md](setup.md) の「2. ユーザーへの質問」4 の、スケジューラを止めた後の確かめの箇条のとおり、確かめをやり直す。
+
 ```bash
 npm run e2e:reset-data
 ```
