@@ -69,21 +69,21 @@ export default defineConfig({
 - `baseURL` には、スキームとホストとポートだけを書く。アプリの根元のパス(`/shop/api` など)は書かない。パスは、[test-code-rules.md](test-code-rules.md) の「4. 実行とデータ」のとおり、テストの中で根元から書く
 - `baseURL` にパスを書くと、テストのパスと結ぶときにパスが消える。`baseURL` が `http://localhost:8080/shop/api` のとき、`request.post('/v1/orders')` は `http://localhost:8080/v1/orders` に送られる。`/` で始めない `v1/orders` でも、最後の `api` が消えて `http://localhost:8080/shop/v1/orders` に送られる
 - 資格情報は `use.extraHTTPHeaders` の `Authorization` に、環境変数から作った値で書く。トークンや API キーも、そのヘッダの名前で同じ所に書く。テナントの ID など、すべての要求に要るヘッダも同じ所に書く
-- 資格情報を要求の本文の欄かクエリで受け取る API では、資格情報を config に書かない。テストの最初の Given の句の下で、ロールに合う環境変数から読み、要求ごとにその欄に入れる
+- 資格情報を要求の本文の欄かクエリで受け取る API では、資格情報を config に書かない。読み方と入れ方は、下の「ロール」の表の、その API の行にある
 - `httpCredentials` は使わない。既定では、サーバーが `WWW-Authenticate` つきの 401 を返したときにしか資格情報を送らず、`test.use` でも外せないため
 - 画面の機能と同じプロジェクトに置くときは、api project の `testMatch` に API の機能のディレクトリ(`tests/e2e/<機能スラッグ>/`)を書き、画面の project の `testIgnore` に同じものを書く
 - バッチの機能と同じプロジェクトに置くときも、api project と batch project の `testMatch` に、それぞれの機能のディレクトリを書く。書かないと、どのテストも両方の project で走る
 
 ### ロール
 
-API の機能のロールは、storage-state の代わりに `extraHTTPHeaders` で表す。既定ロールの資格情報を config に書き、既定以外のロールと資格情報なしは、テストファイルの import の直後に `test.use` で宣言する。`test.use` の `extraHTTPHeaders` は config の値と混ざらず、まるごと置き換わる。テナントの ID など、ほかに要るヘッダも並べて書く。資格情報を本文の欄かクエリで受け取る API では、ロールを、テストがどの環境変数から資格情報を読むかで表し、`test.use` は書かない。
+API の機能のロールは、storage-state の代わりに `extraHTTPHeaders` で表す。既定ロールの資格情報を config に書き、既定以外のロールと資格情報なしは、テストファイルの import の直後に `test.use` で宣言する。`test.use` の `extraHTTPHeaders` は config の値と混ざらず、まるごと置き換わる。テナントの ID など、ほかに要るヘッダも並べて書く。資格情報を本文の欄かクエリで受け取る API は、表の、その API の行のとおりにする。
 
 | 最初の Given | テストファイルの宣言 |
 |---|---|
 | 管理者の資格情報で呼ぶ | 下の例のように、`extraHTTPHeaders` を管理者の資格情報に替える |
 | 資格情報なしで呼ぶ | `extraHTTPHeaders` から `Authorization` だけを外す。ほかに要るヘッダが無ければ `test.use({ extraHTTPHeaders: {} });` |
 | ロールの記述が無い | 何も書かない(既定ロール) |
-| 資格情報を本文の欄かクエリで受け取る API の、どのロールでも | 何も書かない。最初の Given の句の下で、そのロールの環境変数から読む。資格情報なしでは、その欄を送らない |
+| 資格情報を本文の欄かクエリで受け取る API の、どのロールでも | 何も書かない(ロールは `test.use` でなく、テストがどの環境変数から資格情報を読むかで表す)。テストの本文の最初の Given の句の下で、そのロールの環境変数から読み、要求ごとにその欄に入れる。Given の準備の呼び出しも、本文の Given の句の下で、同じ資格情報を入れて送る(`beforeEach` では送らない)。資格情報なしのテストでは、その欄を送らず、Given は表の下の文のとおり DB で確かめる |
 
 資格情報なしのテストで、Given を API で決められないとき(資格情報が外れているため)は、ベースラインの値を DB で確かめる形にする。
 
@@ -194,7 +194,7 @@ playwright-cli の実演の代わりに、探索と同じように API を実際
 - 状態のコードは `response.status()`、本文は `await response.json()` で読む。本文は、Then が言う欄だけを確かめる。時刻や作られた ID のように呼ぶたびに変わる欄があるので、本文を丸ごと比べない
 - 応答の状態のコードと本文を `testInfo.attach` で添付する。Then で確かめたテーブルの行も添付する
 - 作られた行は、応答で返った ID でたどる
-- Given の準備の呼び出し(データを作る、アプリの日付を決める)は、`beforeEach` でも、テストの本文の Given の句の下でもよい。作った物は `afterEach` で消す。`afterEach` で使う ID は、ファイルの先頭の変数に入れる
+- Given の準備の呼び出し(データを作る、アプリの日付を決める)は、`beforeEach` でも、テストの本文の Given の句の下でもよい(資格情報を本文の欄かクエリで受け取る API は、「ロール」の表の、その API の行のとおり)。作った物は `afterEach` で消す。`afterEach` で使う ID は、ファイルの先頭の変数に入れる
 - DB の読み方、「変わっていない」の確かめ方、「今日」の読み方、データの投入と後片づけは、[batch.md](batch.md) の「テストコードの決まり」と同じ
 - タイムアウトは config の値を使う。`test.setTimeout()` と、要求の `{ timeout: ... }` で上書きしない
 - trace と HTML レポートには、要求のヘッダ(認証のヘッダを含む)、URL(クエリを含む)、本文が残る。テスト用の資格情報だけを使う
