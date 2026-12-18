@@ -102,7 +102,9 @@ Rule: REQ-010 WHEN クーポンの有効期間が過ぎた, the 会員サイト 
 
 ## 6. 証跡
 
-- 進めた先の時刻と、読み返した時刻を、テストごとに `testInfo.attach` で添付する
+- テストごとに、時計を動かすたびに読み返したアプリの時刻と、待ちの結果(待つ手段の値)を、`testInfo.attach` で添付する(下の例の `clock-after-place`、`clock-after-advance`、`clock-after-reset`)
+- `evidence/<実行ID>/summary.md` に、全体実行の始めと終わりに読んだアプリの時刻と、終わりに時計をベースラインに戻したことを書く
+- 実行 ID([conventions.md](conventions.md) の「命名規則」)と添付の時刻は、テストを実行する機械の本当の時計の物。アプリの時刻と取り違えないよう、summary.md と添付では、どちらの時計かを書き分ける(「アプリの時刻」「本当の時刻」)
 
 ## 例
 
