@@ -16,7 +16,7 @@
 1. 最初の Given からロールを読み、そのロールの seed に attach する([setup.md](setup.md) の「seed への attach 定型」。`-g "<ロール名>"` で指定)
 2. Given → When → Then を 1 句ずつ CLI で実演し、生成されたコードを集める
 3. テストファイルを `tests/e2e/<機能スラッグ>/<シナリオ ID>-<シナリオスラッグ>.spec.ts` に書き出す(名前の決まりは [conventions.md](conventions.md) の「命名規則」)。既定以外のロールと未認証のシナリオでは、実演に使った seed と同じ storageState を `test.use` で宣言する
-4. セッションを閉じ、バックグラウンドのテストを止める
+4. セッションを閉じ、バックグラウンドのテストを止める(止め方は [setup.md](setup.md) の「seed への attach 定型」5)
 5. 書き出したテストを単体で実行し、green を確かめる:
 
    ```bash

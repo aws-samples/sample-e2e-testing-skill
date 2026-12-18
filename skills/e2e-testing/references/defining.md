@@ -18,7 +18,7 @@
 1. `npm run e2e:reset-data` でベースライン状態にする。ベースラインに代表データが無ければ、[setup.md](setup.md) の「2. ユーザーへの質問」3 に戻って含め方をユーザーと決める
 2. 既定ロールの seed に attach し([setup.md](setup.md) の「seed への attach 定型」)、主要な画面・ナビゲーション・操作を一巡する。ロールが複数あれば、他のロールの seed でも一巡してロールによる違いを洗い出す
 3. 参考資料があれば突き合わせ、資料にあって画面に無い機能と、画面にあって資料に無い機能を洗い出す
-4. 探索が終わったら、バックグラウンドのテストを止める
+4. 探索が終わったら、バックグラウンドのテストを止める(止め方は [setup.md](setup.md) の「seed への attach 定型」5)
 5. 機能の案、候補、確認したいことを `features/feature-map.json` に書き([conventions.md](conventions.md) の「feature-map.json の形式」。全機能 `未着手`。欄の書き方は下の「feature-map の欄の書き方」)、ビューアをビルドする(SKILL.md の「表とレビュー用 CSV の更新」)
 6. チャットには、変わった点と質問だけを書く。機能の一覧は `features/viewer/index.html` で見てもらう
 7. 答えを feature-map に反映する(候補を機能に移す、答えの出た `questions` の項目を消して `decided` に書く、着手順に並べ替える、など)。反映したらビルドし直して 6 に戻る
