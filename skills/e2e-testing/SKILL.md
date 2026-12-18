@@ -61,6 +61,7 @@ description: "ブラウザで利用者と同じように操作して確かめる
 | テストの抜け・未検証箇所を洗い出したい | [coverage.md](references/coverage.md) |
 | バッチ処理(ジョブ)の機能を扱う(feature-map の `entry` が `batch`。導入、定義、生成、実行、失敗の診断のどれでも) | 上の行の reference に加えて、先に [batch.md](references/batch.md) を読む |
 | API だけの機能を扱う(feature-map の `entry` が `api`。導入、定義、生成、実行、失敗の診断のどれでも) | 上の行の reference に加えて、先に [api.md](references/api.md) を読む |
+| 時計を進めて、何日もまたぐ流れを扱う(どの entry の機能でも。導入、定義、生成、実行、失敗の診断のどれでも) | 上の行の reference に加えて、先に [time.md](references/time.md) を読む |
 | テストコードを書く・直す(どの局面でも) | 先に [test-code-rules.md](references/test-code-rules.md) を読む |
 | パス・命名・ID・config 推奨値・.gitignore・.gitattributes を確認したい | [conventions.md](references/conventions.md) |
 

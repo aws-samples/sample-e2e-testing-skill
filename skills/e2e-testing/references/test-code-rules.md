@@ -2,7 +2,7 @@
 
 E2E テストのコードを書く・直す・レビューするときは、局面(generating、失敗の修復、ユーザーからの直接の依頼)を問わずこの規則に従う。ID・tag・既知バグの書き方は [conventions.md](conventions.md) の「テストファイル」。
 
-バッチ処理(ジョブ)と API のテストでは、1 と 4 をそのまま守り、2 と 3 と seed fixture の部分を [batch.md](batch.md) と [api.md](api.md) の「テストコードの決まり」で読み替える。
+バッチ処理(ジョブ)と API のテストでは、1 と 4 をそのまま守り、2 と 3 と seed fixture の部分を [batch.md](batch.md) と [api.md](api.md) の「テストコードの決まり」で読み替える。時計を進めるテストでは、[time.md](time.md) も合わせて読む。
 
 ## 1. テストは 1 ファイルで完結させる
 
