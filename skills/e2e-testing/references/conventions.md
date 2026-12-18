@@ -208,7 +208,7 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/results.json' }],  // 照合ツールが読む
   ],
   use: {
-    baseURL: 'http://localhost:3000',  // 対象のスキーム、ホスト、ポートは、テストのコードではここにだけ書く。パスは書かない
+    baseURL: 'http://localhost:3000',  // 対象のスキーム、ホスト、ポートは、テストのコードではここにだけ書く(2 つ目の入口は time.md)。パスは書かない
     actionTimeout: 5_000,
     trace: 'retain-on-failure',
   },
