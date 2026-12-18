@@ -4,7 +4,7 @@
 
 - バッチ処理(ジョブ)の機能では、この文書の playwright-cli と seed に関わる所を、[batch.md](batch.md) の「generating の読み替え」で読み替える
 - API だけの機能では、同じ所を [api.md](api.md) の「generating の読み替え」で読み替える
-- 時計を進めるシナリオでは、[time.md](time.md) も合わせて読む
+- 時計を進めるシナリオでは、[time.md](time.md) も合わせて読む。時刻の句、API の句、ジョブの句の実演と、実演の後の戻し方は、time.md の「3. シナリオの書き方」の、探索と実演の箇条に従う
 - ステップはすべて playwright-cli で実際に操作し、出力されたコードを使う。snapshot を見ずにロケータを書かない
 - 実演中に .feature と実アプリが食い違ったら、SKILL.md の「失敗と不整合の扱い」に従う
 - シナリオは 1 つずつ順番に処理する(playwright-cli のセッションとデバッグ実行は同時に 1 つしか持てない)
