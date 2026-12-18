@@ -174,7 +174,9 @@ test.afterEach(async ({}, testInfo) => {
     await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
   }
   // 2. 時計を戻す
-  expect((await clock.put('/test-api/clock', { data: { now: baselineTime } })).status()).toBe(200);
+  const clockReset = await clock.put('/test-api/clock', { data: { now: baselineTime } });
+  await testInfo.attach('clock-reset', { body: JSON.stringify({ status: clockReset.status(), body: await clockReset.text() }), contentType: 'application/json' });
+  expect(clockReset.status()).toBe(200);
   // 3. データを戻す
   const reset = spawn('npm run e2e:reset-data', { shell: true, stdio: 'inherit' });
   const [code] = await once(reset, 'close');
@@ -192,7 +194,9 @@ test.afterEach(async ({}, testInfo) => {
 test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎると期限切れになる', { tag: '@REQ-010-1' }, async ({ page }, testInfo) => {
   // Given: アプリの時刻を 2026-01-15 の正午に置く
   clockMoved = true;  // 送る前に控える。要求が上限で切れても、afterEach が待つため
-  expect((await clock.put('/test-api/clock', { data: { now: '2026-01-15T12:00:00.000Z' } })).status()).toBe(200);
+  const place = await clock.put('/test-api/clock', { data: { now: '2026-01-15T12:00:00.000Z' } });
+  await testInfo.attach('clock-place', { body: JSON.stringify({ status: place.status(), body: await place.text() }), contentType: 'application/json' });
+  expect(place.status()).toBe(200);
   // 日付の来た処理が終わるまで待つ(置くのも、進めるのと同じに扱う)
   await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
@@ -205,7 +209,9 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
   // Then: クーポンの画面に、そのクーポンの期限が 2026-02-14 と出る
   await expect(page.getByRole('row', { name: /30 日クーポン/ })).toContainText('2026-02-14');
   // When: 32 日後の 2026-02-16 の正午まで、アプリの時刻を進める
-  expect((await clock.put('/test-api/clock', { data: { now: '2026-02-16T12:00:00.000Z' } })).status()).toBe(200);
+  const advance = await clock.put('/test-api/clock', { data: { now: '2026-02-16T12:00:00.000Z' } });
+  await testInfo.attach('clock-advance', { body: JSON.stringify({ status: advance.status(), body: await advance.text() }), contentType: 'application/json' });
+  expect(advance.status()).toBe(200);
   // 日付の来た処理が終わるまで待つ
   await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
