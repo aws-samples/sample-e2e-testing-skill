@@ -33,9 +33,9 @@ setup の「2. ユーザーへの質問」4 で、流れが時刻を読む所を
 ## 3. シナリオの書き方
 
 - 時刻の句(「アプリの時刻を 30 日進める」)を、画面、API、ジョブの句と 1 つの Scenario に混ぜて書く
-- 時刻の句には、何日目かを書く(「起点から 30 日目まで、アプリの時刻を進める」)
-- 時計を好きな時刻に置けて、前の時刻に置き直しても壊れない(行や予定が消えない、エラーにならない)ときだけ、Given で決まった時刻に置き(「アプリの時刻を 2026-01-15 の正午に置く」)、期待値の日付を固定で書く。そうでない時計(前にだけ進む、戻すと壊れる)では、テストの始めに読んだ時刻を起点にし、Given と When を「起点から N 日」で書き、期待値の日付も起点からの相対で確かめる。どちらにしたかと理由を、機能の `decided` に書く
-- 何日もまたぐ流れのシナリオだけは、「When(時刻を進める、か、操作する)→ Then(その段の確かめ)」の組を、段の順に繰り返してよい。段ごとに、何日目かを When の句に書く(「When 起点から 30 日目まで、アプリの時刻を進める」)。前の段を全部 Given に入れて最後の段だけを When にする形にはしない。途中の段の確かめが Then に出ず、流れを通して確かめる受け入れテストにならないため
+- 時刻の句には、何日目かを書く(「起点の 30 日後まで、アプリの時刻を進める」)
+- 時計を好きな時刻に置けて、前の時刻に置き直しても壊れない(行や予定が消えない、エラーにならない)ときだけ、Given で決まった時刻に置き(「アプリの時刻を 2026-01-15 の正午に置く」)、期待値の日付を固定で書く。そうでない時計(前にだけ進む、戻すと壊れる)では、テストの始めに読んだ時刻を起点にし、Given と When を「起点の N 日後」で書き、期待値の日付も起点からの相対で確かめる。どちらにしたかと理由を、機能の `decided` に書く
+- 何日もまたぐ流れのシナリオだけは、「When(時刻を進める、か、操作する)→ Then(その段の確かめ)」の組を、段の順に繰り返してよい。段ごとに、何日目かを When の句に書く(「When 起点の 30 日後まで、アプリの時刻を進める」)。前の段を全部 Given に入れて最後の段だけを When にする形にはしない。途中の段の確かめが Then に出ず、流れを通して確かめる受け入れテストにならないため
 - 画面の句が 1 つでもある流れは、画面の機能にし(feature-map の `entry` を書かない)、ブラウザの project で走らせる。API の句とジョブの句は、そのテストの中で `request` と `spawn` を使い、[api.md](api.md) と [batch.md](batch.md) の「テストコードの決まり」のとおりに書く。画面の句が無い流れは、流れを起動する入口に合わせて、`entry` を `batch` か `api` にする。`entry` に新しい値を足さない(照合ツールが `feature-map の形式` の不整合にするため)
 - 画面の入口と、API やジョブの入口(時計を進める API を含む)の、ホストかポートが違うときは、2 つ目の入口の URL を config の中で定数にして書き出す(下の `secondEntry`)。テストにはパスだけを書く。テストは、その定数で `test.beforeAll` の中で `playwright.request.newContext()` を作り、`test.afterAll` で `dispose()` する。資格情報と、すべての要求に要るヘッダは、[api.md](api.md) の「config」のとおり環境変数から作り、同じ定数の `extraHTTPHeaders` に書く。この文脈の要求が trace に残るかは、最初の単体実行の trace で確かめる。どちらでも、応答は `testInfo.attach` で添付する
 - 時計を決まった時刻に置くときは、シナリオが時刻を決めていなければ、その日の正午に置く。正午は、アプリが日付を決めるタイムゾーン(setup の「2. ユーザーへの質問」4 で確かめた物)で数える。置いた後も流れ続ける時計で、流れの間に日付の変わり目をまたがないため。今の時刻からずらす幅だけを決める時計では、時刻を選べないので、本当の時計の上で、日付の変わり目から流れの所要時間と時計のずれより十分に離れた時刻に実行する
@@ -48,6 +48,21 @@ export const secondEntry = {
   baseURL: 'http://localhost:8081',  // スキームとホストとポートだけ
   extraHTTPHeaders: { Authorization: `Bearer ${process.env.E2E_SECOND_TOKEN}` },
 };
+```
+
+画面の句と時刻の句を混ぜたシナリオ(時計は、好きな時刻に置けて、置き直しても壊れない):
+
+```gherkin
+Rule: REQ-010 WHEN クーポンの有効期間が過ぎた, the 会員サイト SHALL そのクーポンを期限切れにする
+
+  @REQ-010-1
+  Scenario: REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎると期限切れになる
+    Given アプリの時刻を 2026-01-15 の正午に置く
+    When クーポンの画面で、有効期間 30 日のクーポンを受け取る
+    Then クーポンの画面に、そのクーポンの期限が 2026-02-14 と出る
+    When 32 日後の 2026-02-16 の正午まで、アプリの時刻を進める
+    Then アプリの時刻が 2026-02-16 の正午になる
+    And クーポンの画面に、そのクーポンが「期限切れ」と出る
 ```
 
 ## 4. 進めた後
@@ -71,3 +86,87 @@ export const secondEntry = {
 ## 6. 証跡
 
 - 進めた先の時刻と、読み返した時刻を、テストごとに `testInfo.attach` で添付する
+
+## 例
+
+「3. シナリオの書き方」のシナリオのテスト。時計を進める API は、画面とポートが違う 2 つ目の入口にある。探索で、その API の GET が、今の時刻(`now`)と、まだ動かしていない日付の来た物の数(`pending`)を返すことと、置いた後は時計が止まることを確かめた:
+
+```ts
+// feature: features/coupon-lifetime.feature
+// scenario: REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎると期限切れになる
+import type { APIRequestContext } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { Client } from 'pg';
+import { secondEntry } from '../../../playwright.config';
+import { test, expect } from '../../fixtures';
+
+// ベースラインの時刻(baseline_data の時計の行に書いた値)
+const baselineTime = '2026-01-10T12:00:00.000Z';
+const allCoupons = 'SELECT count(*)::int AS n FROM coupons';
+let clock: APIRequestContext;
+let clockMoved = false;
+let couponsBefore: unknown;
+
+test.beforeAll(async ({ playwright }) => {
+  clock = await playwright.request.newContext(secondEntry);
+});
+
+test.afterAll(async () => {
+  await clock.dispose();
+});
+
+test.beforeEach(async () => {
+  clockMoved = false;
+  const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  couponsBefore = (await db.query(allCoupons)).rows;
+  await db.end();
+});
+
+test.afterEach(async ({}, testInfo) => {
+  // 1. 進めた後の処理が終わるまで待つ(時計を動かす要求を送ったなら、応答が無くても)
+  if (clockMoved) {
+    await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
+  }
+  // 2. 時計を戻す
+  expect((await clock.put('/test-api/clock', { data: { now: baselineTime } })).status()).toBe(200);
+  // 3. データを戻す
+  const reset = spawn('npm run e2e:reset-data', { shell: true, stdio: 'inherit' });
+  const [code] = await once(reset, 'close');
+  expect(code).toBe(0);
+  // 4. 時計とデータを読み返す
+  const back = await (await clock.get('/test-api/clock')).json();
+  await testInfo.attach('clock-after-reset', { body: JSON.stringify(back), contentType: 'application/json' });
+  expect(back.now).toBe(baselineTime);
+  const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  expect((await db.query(allCoupons)).rows).toEqual(couponsBefore);
+  await db.end();
+});
+
+test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎると期限切れになる', { tag: '@REQ-010-1' }, async ({ page }, testInfo) => {
+  // Given: アプリの時刻を 2026-01-15 の正午に置く
+  clockMoved = true;  // 送る前に控える。要求が上限で切れても、afterEach が待つため
+  expect((await clock.put('/test-api/clock', { data: { now: '2026-01-15T12:00:00.000Z' } })).status()).toBe(200);
+  const placed = await (await clock.get('/test-api/clock')).json();
+  await testInfo.attach('clock-after-place', { body: JSON.stringify(placed), contentType: 'application/json' });
+  expect(placed.now).toBe('2026-01-15T12:00:00.000Z');
+  // When: クーポンの画面で、有効期間 30 日のクーポンを受け取る
+  await page.goto('/coupons');
+  await page.getByRole('button', { name: '30 日クーポンを受け取る' }).click();
+  // Then: クーポンの画面に、そのクーポンの期限が 2026-02-14 と出る
+  await expect(page.getByRole('row', { name: /30 日クーポン/ })).toContainText('2026-02-14');
+  // When: 32 日後の 2026-02-16 の正午まで、アプリの時刻を進める
+  expect((await clock.put('/test-api/clock', { data: { now: '2026-02-16T12:00:00.000Z' } })).status()).toBe(200);
+  // 日付の来た処理が終わるまで待つ
+  await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
+  // Then: アプリの時刻が 2026-02-16 の正午になる
+  const advanced = await (await clock.get('/test-api/clock')).json();
+  await testInfo.attach('clock-after-advance', { body: JSON.stringify(advanced), contentType: 'application/json' });
+  expect(advanced.now).toBe('2026-02-16T12:00:00.000Z');
+  // And: クーポンの画面に、そのクーポンが「期限切れ」と出る
+  await page.reload();
+  await expect(page.getByRole('row', { name: /30 日クーポン/ })).toContainText('期限切れ');
+});
+```
