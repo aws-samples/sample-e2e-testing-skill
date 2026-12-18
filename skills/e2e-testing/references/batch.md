@@ -366,7 +366,8 @@ test('REQ-003-1 有効期限がアプリの日付より前のクーポンが使�
   // When: クーポンの期限切れのジョブを、起動の API(POST /app/api/v1/jobs/expire-coupons/start)で起動する
   jobRequested = true;  // 送る前に控える。要求が上限で切れても、afterEach が待つため
   const started = await request.post('/app/api/v1/jobs/expire-coupons/start');
-  jobRequested = started.status() === 202;  // 断られたら、ジョブは動かないので待たない
+  // 探索で、断りの応答は 4xx で、そのときジョブは動かないと確かめた。5xx は、動いたかが分からないので待つ
+  if (Math.floor(started.status() / 100) === 4) jobRequested = false;
   // Then: 起動の要求が 202 で受け付けられる
   expect(started.status()).toBe(202);
   // And: その起動の実行履歴の行の状態が succeeded になる
