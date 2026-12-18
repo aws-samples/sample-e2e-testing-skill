@@ -211,7 +211,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 - 探索で、ジョブが触らないと確かめた置き場(入力ファイル、出力の置き場)は、`afterEach` で戻さなくてよい
 - 添付するテーブルの行や出力ファイルが大きいとき(目安は 1 MB を超えるとき)は、件数と先頭の数行だけを添付する
 - ジョブが「今日」を、アプリが持つ日付でなく、OS、実行環境、DB の時計から読むときは、[setup.md](setup.md) の「2. ユーザーへの質問」4 のタイムゾーンがそろっていることを setup で確かめる。そろわないときは、ジョブが使うタイムゾーンを確かめる。どのタイムゾーンでも、本当の時計(壁時計)の日付の変わり目をまたぐ時刻には実行しない。テストが時計を進めて日付をまたぐのは、この決まりの外で、[time.md](time.md) の「3. シナリオの書き方」に従う
-- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない。テストのコードでは、HTTP の要求で起動するジョブの URL を config の `baseURL` にだけ書き(画面の入口とホストかポートが違う 2 つ目の入口は、[time.md](time.md) の「3. シナリオの書き方」)、テストにはパスだけを書く。コンテナの中のジョブを起動するときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読み(既定値は config に書く)、`spawn('docker', ['exec', process.env.E2E_BATCH_CONTAINER!, …], { detached: true })` のように起動する。止め方は、子プロセスを止める箇条に従う
+- バッチの置き場は `process.env.E2E_BATCH_HOME`、DB の接続先は `process.env.E2E_DATABASE_URL` から読む。パスと接続先をテストに直接書かない。テストのコードでは、HTTP の要求で起動するジョブの URL を config の `baseURL` にだけ書き、テストにはパスだけを書く。その project の `baseURL` とホストかポートが違う 2 つ目の入口は、[time.md](time.md) の「3. シナリオの書き方」に従う。コンテナの中のジョブを起動するときは、コンテナの名前を `process.env.E2E_BATCH_CONTAINER` から読み(既定値は config に書く)、`spawn('docker', ['exec', process.env.E2E_BATCH_CONTAINER!, …], { detached: true })` のように起動する。止め方は、子プロセスを止める箇条に従う
 
 ### 例
 
