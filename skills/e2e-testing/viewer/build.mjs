@@ -21470,7 +21470,7 @@ function readSpecFiles(root) {
 }
 var FEATURE_MAP_PATH = "features/feature-map.json";
 var STATUSES = ["\u672A\u7740\u624B", "\u5B9A\u7FA9\u6E08\u307F", "\u30C6\u30B9\u30C8\u6E08\u307F", "\u5BFE\u8C61\u5916"];
-var ENTRIES = ["batch", "api"];
+var ENTRIES = ["ui", "api", "batch"];
 var STATUSES_WITH_FEATURE = ["\u5B9A\u7FA9\u6E08\u307F", "\u30C6\u30B9\u30C8\u6E08\u307F"];
 function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === "string");

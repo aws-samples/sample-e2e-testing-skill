@@ -1253,7 +1253,7 @@ function runWithEntry(entry: unknown): RunResult {
   return runToolIn(dir);
 }
 
-test('feature-map の entry: 書かない機能は画面の機能として読み、不整合にならない', () => {
+test('feature-map の entry: 書かない機能は ui とみなし、不整合にならない', () => {
   const map = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, 'consistent', ...MAP.split('/')), 'utf8')) as JsonObject;
   assert.ok(
     (map.features as JsonObject[]).every((feature) => !('entry' in feature)),
@@ -1262,6 +1262,13 @@ test('feature-map の entry: 書かない機能は画面の機能として読み
   const r = runTool('consistent');
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(inconsistencyRows(r.stdout), []);
+});
+
+test('feature-map の entry: ui は不整合にならず、標準出力は書かないときと同じ', () => {
+  const r = runWithEntry('ui');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(inconsistencyRows(r.stdout), []);
+  assert.equal(r.stdout, runTool('consistent').stdout);
 });
 
 test('feature-map の entry: batch は不整合にならず、標準出力は書かないときと同じ', () => {
@@ -1280,8 +1287,9 @@ test('feature-map の entry: api は不整合にならず、標準出力は書�
 
 test('feature-map の entry: 知らない値と文字列でない値は、ちょうど 1 行の feature-map の形式が出て終了コード 1', () => {
   const cases: [unknown, string][] = [
-    ['job', `${MAP} features[0].entry の「job」が batch・api のどれでもない`],
-    ['', `${MAP} features[0].entry の「」が batch・api のどれでもない`],
+    ['job', `${MAP} features[0].entry の「job」が ui・api・batch のどれでもない`],
+    ['', `${MAP} features[0].entry の「」が ui・api・batch のどれでもない`],
+    ['UI', `${MAP} features[0].entry の「UI」が ui・api・batch のどれでもない`],
     [1, `${MAP} features[0].entry が文字列でない`],
   ];
   for (const [entry, target] of cases) {
