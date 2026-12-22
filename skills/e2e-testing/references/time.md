@@ -176,7 +176,6 @@ const allCoupons = 'SELECT count(*)::int AS n FROM coupons';
 let clock: APIRequestContext;
 let clockMoved = false;
 let couponsBefore: unknown;
-// 待つ方法が最後に読んだ値。待ちが切れたときも afterEach で添付する
 let lastWait: unknown;
 
 test.beforeAll(async ({ playwright }) => {
@@ -199,7 +198,6 @@ test.beforeEach(async () => {
 test.afterEach(async ({}, testInfo) => {
   // 1. 進めた後の処理が終わるまで待つ(時計を動かす要求を送ったなら、応答が無くても待つ)
   if (clockMoved) {
-    // テストの本文の待ちが最後に読んだ値(本文の待ちが切れたときは、ここにしか残らない)
     await testInfo.attach('wait-last-in-test', { body: JSON.stringify(lastWait ?? null), contentType: 'application/json' });
     try {
       await expect
