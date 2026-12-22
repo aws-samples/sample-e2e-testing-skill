@@ -143,7 +143,7 @@ Rule: REQ-010 WHEN クーポンの有効期間が過ぎた, the 会員サイト 
 
 ## 6. 証跡
 
-- テストごとに、時計を動かすたびに読み返したアプリの時刻と、待ちの結果(待つ方法が返した値)を、`testInfo.attach` で添付する。下の例では、`clock-after-place`、`clock-after-advance`、`clock-after-reset` がそれにあたる。待つ方法が、時刻を読み返す場所と別の場所にあるときは、待ちで最後に読んだ値(要求なら状態のコードと本文、行なら読んだ行)も、読み返しとは別に添付する
+- テストごとに、時計を動かすたびに読み返したアプリの時刻と、待ちの結果(待つ方法が返した値)を、`testInfo.attach` で添付する。下の例では、読み返した時刻は `clock-after-place`、`clock-after-advance`、`clock-after-reset`、待ちの結果は `wait-after-place`、`wait-after-advance` がそれにあたる。待つ方法が、時刻を読み返す場所と別の場所にあるときは、待ちで最後に読んだ値(要求なら状態のコードと本文、行なら読んだ行)も、読み返しとは別に添付する
 - 待ちの結果の添付には、待つ方法が `expect.poll` の中で最後に読んだ値を書く。読むたびに、その値をテストファイルの先頭の変数に入れておく。`{ pending: 0 }` のように、待ちが通ったときに決まって成り立つ値を書くだけでは、待ちの結果の証跡にならない
 - 待ちが切れると、テストの本文のその後の添付は走らない。そのため、`afterEach` の最初で、その変数に残った値を添付する。`afterEach` の中の待ちも、読んだ値を同じ変数に入れ、待ちが切れても添付されるように `finally` の中で添付する。下の例では、`wait-last-in-test` と `wait-after-test` がそれにあたる
 - 読み返した時刻の添付の本文には、どの時計の時刻かを、時計の一覧の行の名前(上の行の例では「アプリのテスト用の時計」)で書く。2 つ以上の時計を進めたときは、時計ごとに読み返した時刻を書く
@@ -245,6 +245,7 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
       return read.pending;
     })
     .toBe(0);
+  await testInfo.attach('wait-after-place', { body: JSON.stringify(lastWait ?? null), contentType: 'application/json' });
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
   const placed = await (await clock.get('/test-api/clock')).json();
   await testInfo.attach('clock-after-place', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...placed }), contentType: 'application/json' });
@@ -266,6 +267,7 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
       return read.pending;
     })
     .toBe(0);
+  await testInfo.attach('wait-after-advance', { body: JSON.stringify(lastWait ?? null), contentType: 'application/json' });
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
   const advanced = await (await clock.get('/test-api/clock')).json();
   await testInfo.attach('clock-after-advance', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...advanced }), contentType: 'application/json' });
