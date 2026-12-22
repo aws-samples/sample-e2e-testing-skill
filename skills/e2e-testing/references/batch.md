@@ -214,7 +214,7 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 
 - `test` と `expect` は `@playwright/test` から直接 import する(seed fixture は無い)。`page` は受け取らない
 - HTTP の要求で起動するジョブでは、`request` を受け取り、起動の要求も準備の要求も `request` で送る。Node の `fetch` や HTTP のライブラリは使わない。`request` の要求と応答は、ヘッダと本文ごと trace に残るため。パスの書き方、断られる要求の扱い、trace に認証のヘッダが残ることは、[api.md](api.md) の「テストコードの決まり」と同じ
-- ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)。Windows の `detached: true` はプロセスのグループを作らないので、子プロセスごと止める役には立たない。Windows で子プロセスごと止めるのは、下の、起動した子プロセスを止める箇条の `taskkill` の `/T`
+- ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)。Windows では `detached: true` を付けない。Windows の `detached: true` はプロセスのグループを作らず、子プロセスに新しいコンソールを持たせる。そのため cmd.exe から起動したジョブでは、標準出力と標準エラーを読めなくなる。Windows で子プロセスごと止めるのは、下の、起動した子プロセスを止める箇条の `taskkill` の `/T`
 - Windows では `bash` が PATH に無いことが多く、`spawn('bash', …)` は `ENOENT` で失敗する。`.bat` と `.cmd` のジョブは `spawn('cmd.exe', ['/d', '/s', '/c', 'scripts\\job.bat'], …)` で起動する。シェルスクリプトのジョブは、Git for Windows の bash を絶対パスで起動する
 - 起動した子プロセスは、ファイルの先頭の変数に入れる。`afterEach` の最初で、まだ動いていれば子プロセスごと止めてから、データを消す。テストが timeout で終わってもジョブは止まらず、後片づけの後に DB とファイルを書き換えるため。コンテナの中で動くジョブは、子プロセスを止めても中で動き続けることがある。そこで続けて、中のそのジョブのプロセスも、setup で決めた手段(「ユーザーへの質問に足すこと」2)で止める
   - 止め方は OS で分ける。Linux と macOS では、`process.kill(-job.pid!, 'SIGKILL')` でプロセスのグループに合図を送る
@@ -305,7 +305,7 @@ test('REQ-001-1 正しい更新ファイルの全行が登録される', { tag: 
   // When: フライト情報更新ジョブ(scripts/JBBA01001.sh)を起動する
   job =
     process.platform === 'win32'
-      ? spawn('C:\\Program Files\\Git\\bin\\bash.exe', ['scripts/JBBA01001.sh'], { cwd: home, detached: true })
+      ? spawn('C:\\Program Files\\Git\\bin\\bash.exe', ['scripts/JBBA01001.sh'], { cwd: home })
       : spawn('bash', ['scripts/JBBA01001.sh'], { cwd: home, detached: true });
   let log = '';
   job.stdout.on('data', (d) => (log += d));
