@@ -822,6 +822,19 @@ test('empty: 引数なしは終了コード 0、features/ を作らず、集計�
   assert.equal(finalLine(r.stdout), '書き出しなし');
 });
 
+test('empty に読んだ物の控え(features/reading-log.md と features/reading-log/ の下のファイル。setup の前から書く)だけを置いても、終了コード 0 で、標準出力は empty と同じ。features/ にほかの物を作らない', () => {
+  const empty = runTool('empty');
+  const dir = copyFixture('empty');
+  fs.mkdirSync(path.join(dir, 'features', 'reading-log'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'features', 'reading-log.md'), '# 読んだ物の控え\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'features', 'reading-log', 'grep-1.txt'), 'src/a.ts:1\n', 'utf8');
+  const r = runToolIn(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, empty.stdout);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'features')).sort(), ['reading-log', 'reading-log.md']);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'features', 'reading-log')), ['grep-1.txt']);
+});
+
 // ---- 細則(consistent のコピーを 1 箇所だけ加工した変種で検証する。results.json の読み取り・名前先頭 ID の境界・入力の欠落・書き出しの失敗) ----
 
 /** 変種の加工対象にする spec(consistent で REQ-001-1 に結ばれている) */
@@ -1203,6 +1216,22 @@ test('先頭に BOM のある feature-map.json と results.json を読める', (
   );
 });
 
+test('UTF-8 として読めない .feature と feature-map.json → 終了コード 2、標準エラーにファイル名、標準出力は空', () => {
+  const shiftJis = Buffer.from([0x83, 0x8d, 0x83, 0x4f, 0x83, 0x43, 0x83, 0x93]);
+  for (const rel of ['features/login.feature', MAP]) {
+    const dir = copyFixture('consistent');
+    const file = path.join(dir, ...rel.split('/'));
+    fs.writeFileSync(file, Buffer.concat([fs.readFileSync(file), shiftJis]));
+    for (const args of [[], ['--run-id', 'SJIS']]) {
+      const r = runToolIn(dir, args);
+      assert.equal(r.status, 2, `${rel} ${args.join(' ')}: 終了コードが 2 でない(${r.status}):\n${r.stderr}`);
+      assert.ok(r.stderr.includes(`${rel} を読めません: UTF-8 として読めない文字がある`), r.stderr);
+      assert.equal(r.stdout, '');
+      assert.equal(fs.existsSync(path.join(dir, LAST_RUN_PATH)), false);
+    }
+  }
+});
+
 test('表に無い欄は無視する', () => {
   const dir = copyFixture('consistent');
   editFeatureMap(dir, (map) => {
@@ -1213,6 +1242,61 @@ test('表に無い欄は無視する', () => {
   const r = runToolIn(dir);
   assert.equal(r.status, 0, r.stdout);
   assert.deepEqual(inconsistencyRows(r.stdout), []);
+});
+
+/** consistent のコピーの features[0](商品検索)に entry を書いて、ツールを実行する */
+function runWithEntry(entry: unknown): RunResult {
+  const dir = copyFixture('consistent');
+  editFeatureMap(dir, (map) => {
+    featureAt(map, 0).entry = entry;
+  });
+  return runToolIn(dir);
+}
+
+test('feature-map の entry: 書かない機能は ui とみなし、不整合にならない', () => {
+  const map = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, 'consistent', ...MAP.split('/')), 'utf8')) as JsonObject;
+  assert.ok(
+    (map.features as JsonObject[]).every((feature) => !('entry' in feature)),
+    'consistent の feature-map に entry のある機能がある',
+  );
+  const r = runTool('consistent');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(inconsistencyRows(r.stdout), []);
+});
+
+test('feature-map の entry: ui は不整合にならず、標準出力は書かないときと同じ', () => {
+  const r = runWithEntry('ui');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(inconsistencyRows(r.stdout), []);
+  assert.equal(r.stdout, runTool('consistent').stdout);
+});
+
+test('feature-map の entry: batch は不整合にならず、標準出力は書かないときと同じ', () => {
+  const r = runWithEntry('batch');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(inconsistencyRows(r.stdout), []);
+  assert.equal(r.stdout, runTool('consistent').stdout);
+});
+
+test('feature-map の entry: api は不整合にならず、標準出力は書かないときと同じ', () => {
+  const r = runWithEntry('api');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(inconsistencyRows(r.stdout), []);
+  assert.equal(r.stdout, runTool('consistent').stdout);
+});
+
+test('feature-map の entry: 知らない値と文字列でない値は、ちょうど 1 行の feature-map の形式が出て終了コード 1', () => {
+  const cases: [unknown, string][] = [
+    ['job', `${MAP} features[0].entry の「job」が ui・api・batch のどれでもない`],
+    ['', `${MAP} features[0].entry の「」が ui・api・batch のどれでもない`],
+    ['UI', `${MAP} features[0].entry の「UI」が ui・api・batch のどれでもない`],
+    [1, `${MAP} features[0].entry が文字列でない`],
+  ];
+  for (const [entry, target] of cases) {
+    const r = runWithEntry(entry);
+    assert.equal(r.status, 1, `${String(entry)}:\n${r.stderr}`);
+    assert.deepEqual(inconsistencyRows(r.stdout), [{ kind: 'feature-map の形式', feature: '商品検索', target }], String(entry));
+  }
 });
 
 test('機能の列は feature-map の name', () => {

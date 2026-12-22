@@ -1,10 +1,10 @@
 # AGENTS.md
 
-ブラウザ E2E テスト用 Agent Skill `e2e-testing` を開発・配布するリポジトリ。利用者向けの説明は README.md に、開発に必要な事実はこのファイルに書く。文書とコードコメントは日本語、コミットメッセージは英語。
+E2E テスト用 Agent Skill `e2e-testing` を開発・配布するリポジトリ。対象は、ブラウザで操作する画面の機能と、画面を通さずに使う API と、画面を持たないバッチ処理(ジョブ)の 3 つで、どれも同じ扱いにする。利用者向けの説明は README.md に、開発に必要な事実はこのファイルに書く。文書とコードコメントは日本語、コミットメッセージは英語。
 
 ## 構成
 
-- `skills/e2e-testing/`: 配布物の本体。`SKILL.md` が入口、`references/` が状況に応じて読まれる手順、`scripts/e2e-trace.mts` が照合ツール、`viewer/` がビューア。照合ツールは利用者のプロジェクトへ setup がコピーして使う
+- `skills/e2e-testing/`: 配布物の本体。`SKILL.md` が入口、`references/` が状況に応じて読まれる手順(入口によらない手順と、入口ごとの `ui.md`、`api.md`、`batch.md`。入口ごとの文書は同じ見出しの並びにそろえる)、`scripts/e2e-trace.mts` が照合ツール、`viewer/` がビューア。照合ツールは利用者のプロジェクトへ setup がコピーして使う
 - `skills/e2e-testing/viewer/`: 配布するビューア(表とレビュー用 CSV)。`build.mjs` と `README.md` だけを置く。`build.mjs` はリポジトリ直下の `viewer/` から作る生成物で、依存と照合ツールごと 1 ファイルにまとめてある。利用者は Node だけで実行し、依存をインストールしない。手で編集しない
 - `viewer/`: ビューアの開発用のソース。配布しない。入口の `src/build.ts` が、照合ツールの `inspect` と `deriveResults` の結果と `features/last-run.json` を読み、React の `renderToStaticMarkup` で HTML を書いて、`features/viewer/` と入れ替える。`bundle.mts` が esbuild で `src/build.ts` を依存と照合ツールごとまとめ、`skills/e2e-testing/viewer/build.mjs` に書き出す。esbuild の `define` で `import.meta.main` を `false` にし、取り込んだ照合ツールの CLI を止める。依存は `viewer/package.json` と `viewer/pnpm-lock.yaml` で exact に固定し、build.mjs に取り込むものを dependencies、それ以外を devDependencies に置く。viewer はルートと別の pnpm プロジェクトで、ルートのワークスペースに入れない。`viewer/test/` は vitest のテストと fixture。`viewer/test/fixtures/project/` は、ビューアのテストと、照合ツールとビューアを利用者と同じ順で通して確かめるときに使うプロジェクト。`viewer/test/fixtures/` と生成物の `skills/e2e-testing/viewer/build.mjs` は Biome の対象外
 - `viewer/.storybook/` と `viewer/stories/`: Storybook の設定と、表のページ(`src/ViewerPage.tsx`)のストーリー。`@storybook/react-vite` は React のプラグインを足さないので、`.storybook/vite.config.ts` で足す
@@ -13,6 +13,8 @@
 ## コマンド
 
 Node.js 22.18 以上と pnpm 12.11.2(ルートの package.json の `packageManager`)。`.mts` はトランスパイルせず Node の型ストリップで直接実行する。
+
+`.gitattributes` の `* text=auto eol=lf` によって、Windows の Git の既定の `core.autocrlf=true` でも、テキストのファイルは LF で取り出される。この行が無い commit を Windows で取り出すときは、先に repo で `git config core.autocrlf false` を実行する。改行が CRLF になると、lint と test が落ちる。
 
 ```bash
 pnpm install --frozen-lockfile

@@ -22,6 +22,7 @@ node <このスキルのディレクトリ>/viewer/build.mjs
 
 - 照合ツールの不整合のうち、表を作れないもの(ID 未付与、.feature 側の重複 ID、feature-map の形式、feature-map に無い .feature、.feature の無い機能、slug の重なり)。1 件 1 行の `<種別>: <機能>: <対象>` で、照合ツールの `## 不整合` と同じ中身が出る。ほかの不整合と状態と結果の食い違いでは止まらない。`未生成` はシナリオの結果の列に、それ以外はページの「照合ツールの不整合」の節に出る
 - `features/feature-map.json` が無い
+- .feature か `features/feature-map.json` に、UTF-8 として読めない文字がある。`<パス> を読めません: UTF-8 として読めない文字がある。UTF-8 で保存し直す` の形で出る
 - .feature の構文エラー。`<パス>: (<行>:<列>): <理由>` の形で出る
 - 照合ツールと Gherkin の読み取りの食い違い。`<パス>:<行>: 照合ツールと Gherkin の読み取りが食い違う(<原因の見当>)` の形で出る
 - `features/last-run.json` が読めない。JSON として読めないとき(ブランチのマージで衝突の印が入ったときなど)は、生成物なので手で直さない。git でどちらかの版に戻すか(`git checkout --theirs features/last-run.json` か `--ours`)、全体実行をやり直して `npm run e2e:trace -- --run-id <実行ID>` で書き直してから、ビルドし直す

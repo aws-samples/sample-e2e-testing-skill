@@ -2,9 +2,13 @@
 
 Windows(PowerShell)で実行するときのコマンドの読み替えは [setup.md](setup.md) の「1. 前提条件とワークスペースの確認」にある。
 
+入口ごとに足す確かめと書くことは、[ui.md](ui.md)(画面)、[api.md](api.md)(API)、[batch.md](batch.md)(バッチ)の「running」と「失敗の診断」にある。プロジェクトにある入口の全部について合わせて読む。時計を進めるテストがあるときは、[time.md](time.md) の「5. 戻し方」と「6. 証跡」を合わせて読む。
+
 ## 手順
 
 ### 1. データ初期化
+
+環境を立て直した後は、先に [setup.md](setup.md) の「2. ユーザーへの質問」4 の、スケジューラを止めた後の確認の箇条のとおりに、確認をやり直す。
 
 ```bash
 npm run e2e:reset-data
@@ -28,7 +32,7 @@ cp -r playwright-report evidence/<実行ID>/playwright-report
 cp test-results/results.json evidence/<実行ID>/results.json
 ```
 
-`evidence/<実行ID>/summary.md` を書く。中身は、実行日時 / 対象環境 / コミットハッシュ(取れれば)/ 機能ごとの pass・fail 件数 / 失敗シナリオの一覧。
+`evidence/<実行ID>/summary.md` を書く。中身は、実行日時 / 対象環境 / コミットハッシュ(取れれば)/ 機能ごとの pass・fail 件数 / 失敗シナリオの一覧。対象環境に足すことは、入口の文書の「running」にある。
 
 ### 4. 結果の記録
 
@@ -58,7 +62,7 @@ cp -R features/viewer evidence/<実行ID>/viewer
 
 ### 6. 失敗・不整合への対応
 
-- テストの失敗: 修復に進むかユーザーに確認する。進め方は SKILL.md のルーティングの「テストが失敗した / flaky を直したい」。失敗したテストを再実行の繰り返しで通そうとしない([test-code-rules.md](test-code-rules.md) の「4. 実行とデータ」)
+- テストの失敗: 修復に進むかユーザーに確認する。進め方は SKILL.md のルーティングの「テストが失敗した / flaky を直したい」。失敗したテストを再実行の繰り返しで通そうとしない([test-code-rules.md](test-code-rules.md) の「3. 実行とデータ」)
 - 不整合(4 の `## 不整合` に行がある): SKILL.md の「失敗と不整合の扱い」に従う
 - 修復がこのセッションで終わらないとき(.feature の修正案か、アプリのバグ疑いについて、ユーザーの判断を待つとき)だけ、`fail` のある `テスト済み` の機能を `定義済み` に戻す。テストコードの問題として直し、その要件を指定した部分実行が通ったものは戻さない。戻した機能は、修復して、その機能の要件を指定した部分実行がすべて通り、照合ツールで不整合が無ければ、`テスト済み` に戻す
 - 修復した後は該当テストだけを再実行する(次節)。`features/last-run.json` は次の全体実行で更新される
@@ -72,3 +76,7 @@ npx playwright test tests/e2e --grep "@REQ-<番号>-"
 ```
 
 末尾の `-` で、`REQ-001` の指定が `REQ-0010` などに一致しないようにする。部分実行では `test-results/results.json` がその要件の分だけになるので、照合ツールに `--run-id` を付けない(`features/last-run.json` を書かない)。
+
+## 添付の読み方
+
+HTML レポートを開けないときは、同じ実行の `test-results/results.json` の、そのテストの結果の `attachments` を読む。本文で添付したものは `body` に base64 で入り、ファイルで添付したものは `path` にそのパスが入る。`path` のファイルは `test-results/` の下にあり、次の実行で消えるので、その前に読む。
