@@ -73,6 +73,7 @@ API だけの機能のロールは、storage-state の代わりに要求のヘ�
 ## Gherkin 規約
 
 - キーワードは英語、本文は日本語。`# language` は書かない
+- .feature と `features/feature-map.json` は UTF-8 で保存する。先頭に BOM があってもよい。UTF-8 として読めない文字があると、照合ツールは終了コード `2` で止まる
 - 使うキーワードは `Feature` `Rule` `Background` `Scenario` `Scenario Outline` `Examples` `Given` `When` `Then` `And` `But` だけ
 - DocString の中では、行頭(インデントの後)に `Feature:`、`Rule:`、`Scenario:`、`Scenario Outline:` を書かない。照合ツールは .feature を行単位で読むので、DocString の中のこれらの行を構造として読んでしまう
 - タグはシナリオ ID(`@REQ-<番号>-<枝番>`)にだけ使う
@@ -311,7 +312,7 @@ API だけの機能は、ブラウザを使わない `api` project で実行す�
   - `npm run e2e:trace` — 検査だけをして、何も書かない(setup の動作確認、defining の採番、generating の締め)
   - `npm run e2e:trace -- --run-id <実行ID>` — 検査に加えて、`features/last-run.json` を全体置き換えで書く。running の全体実行の後にだけ使う。`test-results/results.json` が無ければ書かずに終了コード `2`。不整合があっても書き、終了コード `1` で終える
 - 入力: `features/feature-map.json`、`features/*.feature`(直下だけ)、`tests/e2e/**/*.spec.ts`、`test-results/results.json`(無ければ、テストのあるシナリオはすべて `未実行`)。結果は `test-results/results.json` から数え、`features/last-run.json` は読まない。`features/feature-map.json` も `.feature` も無ければ、不整合なしで終了コード `0`
-- 終了コード: `0` 不整合なし / `1` 不整合が 1 件以上 / `2` 実行不能(知らない引数を含む)。テストの fail と、状態と結果の食い違いは終了コードに影響しない
+- 終了コード: `0` 不整合なし / `1` 不整合が 1 件以上 / `2` 実行不能(知らない引数と、UTF-8 として読めない .feature と feature-map を含む)。テストの fail と、状態と結果の食い違いは終了コードに影響しない
 
 ### 標準出力
 

@@ -21270,6 +21270,10 @@ function describeError(e) {
 function errnoCode(e) {
   return typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : void 0;
 }
+function requireUtf8(relPath, text) {
+  if (text.includes("\uFFFD")) throw new FatalError(`${relPath} \u3092\u8AAD\u3081\u307E\u305B\u3093: UTF-8 \u3068\u3057\u3066\u8AAD\u3081\u306A\u3044\u6587\u5B57\u304C\u3042\u308B\u3002UTF-8 \u3067\u4FDD\u5B58\u3057\u76F4\u3059`);
+  return text;
+}
 var FEATURES_DIR = "features";
 var FEATURE_EXT = ".feature";
 var SOURCE_COMMENT_RE = /^#\s*引用元:\s*(.+)$/;
@@ -21382,7 +21386,7 @@ function readFeatureFiles(root) {
     } catch (e) {
       throw new FatalError(`${relPath} \u3092\u8AAD\u3081\u307E\u305B\u3093: ${describeError(e)}`);
     }
-    return parseFeature(relPath, name.slice(0, -FEATURE_EXT.length), text);
+    return parseFeature(relPath, name.slice(0, -FEATURE_EXT.length), requireUtf8(relPath, text));
   });
 }
 var SPECS_DIR = "tests/e2e";
@@ -21551,6 +21555,7 @@ function readFeatureMap(root) {
     if (errnoCode(e) === "ENOENT") return { missing: true, map: null, problems: [] };
     return { missing: false, map: null, problems: [{ feature: "\u2014", message: `\u3092\u8AAD\u3081\u306A\u3044(${describeError(e)})` }] };
   }
+  requireUtf8(FEATURE_MAP_PATH, text);
   let parsed;
   try {
     parsed = JSON.parse(text.replace(/^\uFEFF/, ""));

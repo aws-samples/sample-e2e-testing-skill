@@ -1216,6 +1216,22 @@ test('先頭に BOM のある feature-map.json と results.json を読める', (
   );
 });
 
+test('UTF-8 として読めない .feature と feature-map.json → 終了コード 2、標準エラーにファイル名、標準出力は空', () => {
+  const shiftJis = Buffer.from([0x83, 0x8d, 0x83, 0x4f, 0x83, 0x43, 0x83, 0x93]);
+  for (const rel of ['features/login.feature', MAP]) {
+    const dir = copyFixture('consistent');
+    const file = path.join(dir, ...rel.split('/'));
+    fs.writeFileSync(file, Buffer.concat([fs.readFileSync(file), shiftJis]));
+    for (const args of [[], ['--run-id', 'SJIS']]) {
+      const r = runToolIn(dir, args);
+      assert.equal(r.status, 2, `${rel} ${args.join(' ')}: 終了コードが 2 でない(${r.status}):\n${r.stderr}`);
+      assert.ok(r.stderr.includes(`${rel} を読めません: UTF-8 として読めない文字がある`), r.stderr);
+      assert.equal(r.stdout, '');
+      assert.equal(fs.existsSync(path.join(dir, LAST_RUN_PATH)), false);
+    }
+  }
+});
+
 test('表に無い欄は無視する', () => {
   const dir = copyFixture('consistent');
   editFeatureMap(dir, (map) => {
