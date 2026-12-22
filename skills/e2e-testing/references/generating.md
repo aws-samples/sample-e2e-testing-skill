@@ -1,29 +1,20 @@
 # テスト生成(generating)
 
-確定した .feature のシナリオを、素の Playwright テストにする工程。CLI での実演、コード生成、アサーション追加の方法は playwright-cli スキルの test-generation リファレンスに従う。テストファイルは [conventions.md](conventions.md) の「テストファイル」の形式で書き、[test-code-rules.md](test-code-rules.md) に従う。Windows(PowerShell)で実行するときのコマンドの読み替えは [setup.md](setup.md) の「1. 前提条件とワークスペースの確認」にある。
+確定した .feature のシナリオを、素の Playwright テストにする工程。テストファイルは [conventions.md](conventions.md) の「テストファイル」の形式で書き、[test-code-rules.md](test-code-rules.md) に従う。値の観測の仕方と、シナリオ 1 件の手順は、[ui.md](ui.md)(画面)、[api.md](api.md)(API)、[batch.md](batch.md)(バッチ)の「generating」にある。Windows(PowerShell)で実行するときのコマンドの読み替えは [setup.md](setup.md) の「1. 前提条件とワークスペースの確認」にある。
 
-- バッチ処理(ジョブ)の機能では、この文書の playwright-cli と seed に関わる所を、[batch.md](batch.md) の「generating の読み替え」で読み替える
-- API だけの機能では、同じ所を [api.md](api.md) の「generating の読み替え」で読み替える
 - 時計を進めるシナリオでは、[time.md](time.md) も合わせて読む。時刻の句、API の句、ジョブの句の実演と、実演の後の戻し方は、time.md の「3. シナリオの書き方」の、探索と実演の箇条に従う
-- ステップはすべて playwright-cli で実際に操作し、出力されたコードを使う。snapshot を見ずにロケータを書かない
-- 実演中に .feature と実アプリが食い違ったら、SKILL.md の「失敗と不整合の扱い」に従う
-- シナリオは 1 つずつ順番に処理する(playwright-cli のセッションとデバッグ実行は同時に 1 つしか持てない)
+- 実演や観測の途中で .feature と実アプリが食い違ったら、SKILL.md の「失敗と不整合の扱い」に従う
+- シナリオは 1 つずつ順番に処理する(SKILL.md の「機能ループ」のとおり、アプリを操作する作業は 1 つずつ行う。画面の機能では、playwright-cli のセッションとデバッグ実行も同時に 1 つしか持てない)
 
-照合ツール(`npm run e2e:trace`)で、テストファイルがすでに結ばれているシナリオ(`## 不整合` に `未生成` で出ないもの)は生成し直さず、下の手順 5 の単体実行だけを行う。状態を `定義済み` に戻した機能が、機能ループに再び入ったときのため。
+照合ツール(`npm run e2e:trace`)で、テストファイルがすでに結ばれているシナリオ(`## 不整合` に `未生成` で出ないもの)は生成し直さず、入口の文書の「シナリオ 1 件の手順」の、単体実行の手順だけを行う。状態を `定義済み` に戻した機能が、機能ループに再び入ったときのため。
 
 ## シナリオ 1 件の手順
 
-1. 最初の Given からロールを読み、そのロールの seed に attach する([setup.md](setup.md) の「seed への attach 定型」。`-g "<ロール名>"` で指定)
-2. Given → When → Then を 1 句ずつ CLI で実演し、生成されたコードを集める
-3. テストファイルを `tests/e2e/<機能スラッグ>/<シナリオ ID>-<シナリオスラッグ>.spec.ts` に書き出す(名前の決まりは [conventions.md](conventions.md) の「命名規則」)。既定以外のロールと未認証のシナリオでは、実演に使った seed と同じ storageState を `test.use` で宣言する
-4. セッションを閉じ、バックグラウンドのテストを止める。止め方は、[setup.md](setup.md) の「seed への attach 定型」5 に従う
-5. 書き出したテストを単体で実行し、green を確かめる:
+入口の文書の「シナリオ 1 件の手順」に従う。どの入口でも、テストファイルは `tests/e2e/<機能スラッグ>/<シナリオ ID>-<シナリオスラッグ>.spec.ts` に書き出し(名前の決まりは [conventions.md](conventions.md) の「命名規則」)、単体で実行して green を確かめてから次のシナリオに進む。
 
-   ```bash
-   PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/e2e/<機能スラッグ>/<シナリオ ID>-<シナリオスラッグ>.spec.ts
-   ```
+## ベースラインに戻ったことの確かめ方
 
-   失敗したら、playwright-cli スキルの test-generation リファレンス「3. Heal」の手順でそのテストを `--debug=cli` で起動して attach し、観察してから SKILL.md の「失敗と不整合の扱い」に従う。green になってから次のシナリオに進む
+API とバッチの機能の「シナリオ 1 件の手順」で、単体実行の後にベースライン状態へ戻っていることを確かめるときの方法。ジョブや API が読み書きするテーブルの件数と中身のハッシュ(`SELECT count(*), md5(string_agg(t::text, ',' ORDER BY <主キー>)) FROM <テーブル> t`)と、ジョブや API が読み書きするファイルの置き場所の一覧を、`npm run e2e:reset-data` の直後の値と比べる。
 
 ## 機能の締め
 

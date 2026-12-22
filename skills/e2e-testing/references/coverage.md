@@ -164,4 +164,4 @@ Q1. ...
 ### 共通
 
 - Docker: agent やツールをイメージに入れ、出力先のディレクトリをボリュームにし、`docker stop` で止める。CMD / ENTRYPOINT は exec 形式(JSON 配列)にする。shell 形式だと SIGTERM がアプリに届かず、10 秒後の SIGKILL でデータが消える。graceful shutdown に時間がかかるなら `docker stop -t 30`。JaCoCo は TCP で dump できるのでボリュームは要らない
-- 計測付きの起動は通常より遅く、メモリも増える。全体実行でタイムアウトが出たら値を伸ばさず、計測なしで再実行して切り分ける([test-code-rules.md](test-code-rules.md) の「2. 待機とタイムアウト」)
+- 計測付きの起動は通常より遅く、メモリも増える。全体実行でタイムアウトが出たら値を伸ばさず、計測なしで再実行して切り分ける([test-code-rules.md](test-code-rules.md) の「2. 待機とタイムアウト」と、入口の文書の「テストコードの決まり」)

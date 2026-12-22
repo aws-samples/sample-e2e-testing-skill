@@ -1,25 +1,28 @@
 # 環境準備(setup)
 
-バッチ処理(ジョブ)の機能では、[batch.md](batch.md) の「前提条件の読み替え」と「setup の読み替え」を合わせて読む。API だけの機能では、[api.md](api.md) の同じ 2 つの節を合わせて読む。
+環境準備の共通の手順。プロジェクトで扱う入口ごとに、[ui.md](ui.md)(画面)、[api.md](api.md)(API)、[batch.md](batch.md)(バッチ)の「前提条件」と「setup」を合わせて読む。
 
 ## 1. 前提条件とワークスペースの確認
 
 ```bash
 node --version                         # 22.18 以上か(テストを実行する機械で)
-playwright-cli --version               # playwright-cli コマンドが動くか
-npx playwright cli --version           # playwright-cli が無いときは、こちらで確かめる
 
 # Playwright ワークスペースか(どちらかが通れば OK)
 ls playwright.config.*
 npx --no-install playwright --version
 ```
 
-- playwright-cli が無ければ導入を案内する。CLI は `npm i -g @playwright/cli@latest`、スキルは `npx skills add microsoft/playwright-cli --skill playwright-cli -g -a kiro-cli claude-code codex -y`。このコマンドは Kiro・Claude Code・Codex にスキルを配置し、使わないエージェントは `-a` から外してよい
-- playwright-cli は、既定で Chrome を使う。Chrome が無い機械では、`playwright-cli install-browser chrome` で入れる
-- playwright-cli は `file:` の URL を開けない(`Access to "file:" protocol is blocked.` で止まる)。手元の HTML を開くときは、127.0.0.1 で待ち受ける HTTP のサーバーを立て、その URL を開く
+- playwright-cli の確かめ方と導入は、[ui.md](ui.md) の「前提条件」にある
 - Node.js が古いときは SKILL.md の「前提条件」に従う
-- Playwright ワークスペースが無ければ `npm init playwright@latest` で作る。選択肢はユーザーに任せる(TypeScript とテストディレクトリ `tests` を勧める)。作ったら次を行う:
-  - `playwright.config.ts` を [conventions.md](conventions.md) の「playwright.config 推奨値(新規セットアップ時)」で丸ごと置き換え、`baseURL` を対象環境の URL のスキームとホストとポートにする。アプリの根元のパス(`/app` など)は `baseURL` に含めず、テストのパスに書く
+- Playwright ワークスペースが無ければ、扱う入口に合わせて次のどちらかで作る
+
+  | 扱う入口 | 作り方 |
+  |---|---|
+  | 画面の機能がある | `npm init playwright@latest`。選択肢はユーザーに任せる(TypeScript とテストディレクトリ `tests` を勧める) |
+  | API とバッチの機能だけ | ブラウザとサンプルを入れずに作る: `npm init playwright@latest -- --quiet --lang=ts --no-browsers --no-examples` |
+
+- 作ったら次を行う:
+  - `playwright.config.ts` を、[conventions.md](conventions.md) の「playwright.config(新規セットアップ時)」のとおりに、入口の文書の「config」で丸ごと置き換える。`baseURL` を書くときは、対象環境の URL のスキームとホストとポートにする。アプリの根元のパス(`/app` など)は `baseURL` に含めず、テストのパスに書く
   - 生成されたサンプル(`tests/example.spec.ts`、`tests-examples/`)を消す
   - [conventions.md](conventions.md) の「.gitignore 必須項目」と「.gitattributes 必須項目」を追加する
 - 既存の config があるときは [conventions.md](conventions.md) 冒頭の優先関係に従う
@@ -36,7 +39,7 @@ npx --no-install playwright --version
 
 ## 2. ユーザーへの質問
 
-次をまとめて 1 回で聞く。
+次をまとめて 1 回で聞く。入口の文書の「ユーザーへの質問に足すこと」も、同じ 1 回に入れて聞く。
 
 1. アプリ名と対象環境
    - アプリ名: 要件文の `the <アプリ名> SHALL …` に使う名前(例: `会員サイト`)。`features/feature-map.json` の `app` に記録する(`features/feature-map.json` は defining で作るので、それまで控えておく)
@@ -118,94 +121,10 @@ npx --no-install playwright --version
 
    型注釈の位置で `SyntaxError` が出たら Node.js が 22.18 未満なので 1 に戻る。パッケージのインストールは要らない
 
-## 5. 認証状態(storage-state)
+## 5. 資格情報と証跡
 
-ログインが要る場合は、Playwright 標準の setup project 方式で、ロールごとの認証状態を `playwright/.auth/<ロール>.json` に保存する(config 側の設定は conventions.md の推奨 config に含まれる)。ログイン用のヘルパー関数は作らない。
+資格情報は環境変数で渡す。`.env` に置くなら gitignore 済みかを確かめ、config の先頭で読み込む(`dotenv` など。既存の慣習があればそれに従う)。画面で入れた値と、要求のヘッダと本文は、HTML レポートと trace に残る。ここでは、テスト用の資格情報だけを使う。証跡(`evidence/`、`playwright-report/`、`test-results/`)を人に渡す前に、資格情報の値で grep し(値はコマンドの行に書かず、環境変数から渡す)、当たったファイルの数を報告に書く。当たりが 0 のときは、同じ grep で、手順の名前に必ず出る語(テストの名前)が当たるかを確かめる。zip の trace は、展開してから探す。playwright.dev の test-reporters のページによると、HTML レポートのデータは既定では index.html の中に埋め込まれ、html レポータに `doNotInlineAssets: true` を付けたときだけ、index.html と同じ場所の別のファイルに書かれる。付けていない HTML レポートは grep で探せないので、代わりに、同じ実行の `test-results/` の trace と添付を、次の実行の前に展開して探す。添付の読み方は、[running.md](running.md) の「添付の読み方」に従う。
 
-```ts
-// tests/auth.setup.ts — ロールごとに 1 つの setup テスト
-import { test as setup } from '@playwright/test';
+## 6. 入口ごとの準備と動作確認
 
-setup('一般ユーザーとして認証', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('メールアドレス').fill(process.env.E2E_USER_EMAIL!);
-  await page.getByLabel('パスワード').fill(process.env.E2E_USER_PASSWORD!);
-  await page.getByRole('button', { name: 'ログイン' }).click();
-  await page.waitForURL('/dashboard');  // ログイン完了を示す安定した条件で待つ
-  await page.context().storageState({ path: 'playwright/.auth/user.json' });
-});
-
-setup('管理者として認証', async ({ page }) => {
-  // 同様に playwright/.auth/admin.json へ保存
-});
-```
-
-資格情報は環境変数で渡す。`.env` に置くなら gitignore 済みかを確かめ、config の先頭で読み込む(`dotenv` など。既存の慣習があればそれに従う)。`fill` で入れた値は、HTML レポートの手順の名前と trace にそのまま残る。ここでは、テスト用の資格情報だけを使う。証跡(`evidence/`、`playwright-report/`、`test-results/`)を人に渡す前に、資格情報の値で grep し(値はコマンドの行に書かず、環境変数から渡す)、当たったファイルの数を報告に書く。当たりが 0 のときは、同じ grep で、手順の名前に必ず出る語(テストの名前)が当たるかを確かめる。zip の trace は、展開してから探す。playwright.dev の test-reporters のページによると、HTML レポートのデータは既定では index.html の中に埋め込まれ、html レポータに `doNotInlineAssets: true` を付けたときだけ、index.html と同じ場所の別のファイルに書かれる。付けていない HTML レポートは grep で探せないので、代わりに、同じ実行の `test-results/` の trace と添付を、次の実行の前に展開して探す。添付の読み方は、[batch.md](batch.md) の「失敗の診断」1 に従う。
-
-## 6. seed の作成
-
-seed は、シナリオの出発点を作る fixture と、ロールごとの空テストからなる。
-
-```ts
-// tests/fixtures.ts
-import { test as baseTest } from '@playwright/test';
-export { expect } from '@playwright/test';
-
-export const test = baseTest.extend({
-  page: async ({ page }, use) => {
-    await page.goto('/');  // baseURL 基準。認証状態は config または test.use の storageState で適用済み
-    await use(page);
-  },
-});
-```
-
-```ts
-// tests/seed.spec.ts — ロールごとに 1 つの空テスト
-import { test } from './fixtures';
-
-test.describe('一般ユーザー', () => {
-  // 既定ロール: config の storageState をそのまま使う
-  test('seed', async ({ page }) => {});
-});
-
-test.describe('管理者', () => {
-  test.use({ storageState: 'playwright/.auth/admin.json' });
-  test('seed', async ({ page }) => {});
-});
-
-test.describe('未認証', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
-  test('seed', async ({ page }) => {});
-});
-```
-
-- ロールが 1 つで認証機能もテストしないなら、describe を使わずに `test('seed', ...)` を 1 つだけ置く。認証が無いアプリも同じ
-- アプリが根元のパスの下にあるとき(`http://localhost:3000/app/` など)は、fixture の `page.goto` にそのパスを書く(`page.goto('/app/')`)
-- seed に入れてよいのは、ナビゲーションと認証状態の適用だけ。シナリオ固有のデータ投入は各テストファイルに書く
-
-## 7. 動作確認
-
-```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts
-```
-
-setup project が先に走って全ロールの storage-state ができ、全ロールの seed が green なら完了。続けて、下の手順で attach できることを確かめる。カバレッジ計測を使う場合は、[coverage.md](coverage.md) の「初回の動作確認」も行う。
-
-### seed への attach 定型
-
-探索(defining)と実演(generating)では、ブラウザを必ずこの手順で開く。素の `playwright-cli open` で開くブラウザには storageState も baseURL も適用されず、テストと同じ条件で観察できないので使わない。
-
-1. 対象ロールを `-g` で指定し、バックグラウンドで起動する(ロールが 1 つなら `-g` は要らない):
-
-   ```bash
-   PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts -g "<ロール名>" --debug=cli
-   ```
-
-2. 認証がある場合は、先に setup テスト(auth.setup.ts)がロールごとに順にポーズする。表示されたセッション名に attach して resume し、認証を終わらせる。`-g` でロールを絞っても setup は全ロール分走る
-3. 次に seed テストが別のセッション名でポーズするので、そちらに attach し直す
-4. ポーズ位置は fixture 適用前(about:blank)。step-over を 1 回行うと seed fixture が走り、出発点(そのロールで認証済み、トップページ表示)に着く
-5. 作業が終わったら、バックグラウンドのテストを止める。止めるのは、`playwright test` を動かす親のプロセスで、その子(テストの worker、ブラウザ)ごと止める
-   - プロセスのグループに合図を送る(Linux と macOS で、グループの番号に `-` を付けて `kill` に渡す)のは、起動のときに `setsid` で新しいグループにしたときだけにする。ほかのとき(グループの番号が自分の shell のグループと同じときも)は、一覧で親と子の番号を確かめ、番号ごとに送る
-   - Windows では、一覧で確かめた親の番号を `taskkill /pid <番号> /T /F` に渡す。子も一緒に止まる
-   - 起動したときに控えた番号は親でないことがあるので、プロセスの一覧で親を確かめてから止める。止めた後に、子のプロセスが残っていないかを一覧で見る
-   - `afterEach` で初期化するテストのデバッグ実行(Heal の `--debug=cli` など)を止めたときは、初期化が途中で切れていることがあるので、初期化をやり直す。時計を進めるテストでは、[time.md](time.md) の「5. 戻し方」の 1 から 4 を行う。ほかのテストでは、`npm run e2e:reset-data` をやり直す。どちらの場合も、初期化の終了コードが 0 であることと、アプリが要求に応えることを確かめる
+入口の文書の「setup」にある「config」「ロールと資格情報」「データ初期化」「動作確認」を、扱う入口の全部について行う。画面の機能では seed を作って attach できることを、API の機能では API を 1 つ手で呼べることを、バッチの機能ではジョブを 1 つ手で起動できることを、それぞれの「動作確認」のとおりに確かめる。
