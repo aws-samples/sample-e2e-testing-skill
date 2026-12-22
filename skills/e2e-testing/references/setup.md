@@ -15,6 +15,8 @@ npx --no-install playwright --version
 ```
 
 - playwright-cli が無ければ導入を案内する。CLI は `npm i -g @playwright/cli@latest`、スキルは `npx skills add microsoft/playwright-cli --skill playwright-cli -g -a kiro-cli claude-code codex -y`。このコマンドは Kiro・Claude Code・Codex にスキルを配置し、使わないエージェントは `-a` から外してよい
+- playwright-cli は、既定で Chrome を使う。Chrome が無い機械では、`playwright-cli install-browser chrome` で入れる
+- playwright-cli は `file:` の URL を開けない(`Access to "file:" protocol is blocked.` で止まる)。手元の HTML を開くときは、127.0.0.1 で待ち受ける HTTP のサーバーを立て、その URL を開く
 - Node.js が古いときは SKILL.md の「前提条件」に従う
 - Playwright ワークスペースが無ければ `npm init playwright@latest` で作る。選択肢はユーザーに任せる(TypeScript とテストディレクトリ `tests` を勧める)。作ったら次を行う:
   - `playwright.config.ts` を [conventions.md](conventions.md) の「playwright.config 推奨値(新規セットアップ時)」で丸ごと置き換え、`baseURL` を対象環境の URL のスキームとホストとポートにする。アプリの根元のパス(`/app` など)は `baseURL` に含めず、テストのパスに書く
@@ -25,6 +27,8 @@ npx --no-install playwright --version
   - 環境変数を前に置くコマンド(`PLAYWRIGHT_HTML_OPEN=never npx playwright test …`)は、`$env:PLAYWRIGHT_HTML_OPEN='never'; npx playwright test …` のように `$env:名前='値';` を前に置く形にする。同じシェルのセッションでは 1 回設定すればよい
   - `mkdir -p` は `-p` を外す(PowerShell の `mkdir` は親のディレクトリも作る)
   - `npm` / `npx` が「このシステムではスクリプトの実行が無効になっているため…」のエラーで止まるときは、`npm.cmd` / `npx.cmd` を使う。PowerShell の実行ポリシーは変えない(変える必要があるなら、ユーザーの了承を得る)
+  - プロセスを子ごと止めるときは、`taskkill /pid <番号> /T /F` を使う。Windows にはプロセスのグループに合図を送る仕組みが無いので、グループの番号を `kill` に渡す止め方は使えない
+  - タイムゾーンは `Get-TimeZone` で確かめる。PowerShell の `date` は日付と時刻を出すだけで、タイムゾーンを出さない
 - テストのファイルを書く機械と、テストを実行する機械が違うときは(リモートの環境で実行する、など)、次のようにする:
   - ファイルの正本は、書く機械に 1 つだけ置き、実行する機械にはそこから送る
   - 実行する機械で変わったファイル(依存を入れて変わった package.json と lock ファイルなど)は、すぐに書く機械へ戻す。次に送るときに、古いファイルで上書きしないため
@@ -202,5 +206,6 @@ setup project が先に走って全ロールの storage-state ができ、全ロ
 4. ポーズ位置は fixture 適用前(about:blank)。step-over を 1 回行うと seed fixture が走り、出発点(そのロールで認証済み、トップページ表示)に着く
 5. 作業が終わったら、バックグラウンドのテストを止める。止めるのは、`playwright test` を動かす親のプロセスで、その子(テストの worker、ブラウザ)ごと止める
    - プロセスのグループに合図を送る(Linux と macOS で、グループの番号に `-` を付けて `kill` に渡す)のは、起動のときに `setsid` で新しいグループにしたときだけにする。ほかのとき(グループの番号が自分の shell のグループと同じときも)は、一覧で親と子の番号を確かめ、番号ごとに送る
+   - Windows では、一覧で確かめた親の番号を `taskkill /pid <番号> /T /F` に渡す。子も一緒に止まる
    - 起動したときに控えた番号は親でないことがあるので、プロセスの一覧で親を確かめてから止める。止めた後に、子のプロセスが残っていないかを一覧で見る
    - `afterEach` で初期化するテストのデバッグ実行(Heal の `--debug=cli` など)を止めたときは、初期化が途中で切れていることがあるので、初期化をやり直す。時計を進めるテストでは、[time.md](time.md) の「5. 戻し方」の 1 から 4 を行う。ほかのテストでは、`npm run e2e:reset-data` をやり直す。どちらの場合も、初期化の終了コードが 0 であることと、アプリが要求に応えることを確かめる
