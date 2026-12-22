@@ -214,8 +214,12 @@ playwright-cli の実演の代わりに、探索と同じようにジョブを�
 
 - `test` と `expect` は `@playwright/test` から直接 import する(seed fixture は無い)。`page` は受け取らない
 - HTTP の要求で起動するジョブでは、`request` を受け取り、起動の要求も準備の要求も `request` で送る。Node の `fetch` や HTTP のライブラリは使わない。`request` の要求と応答は、ヘッダと本文ごと trace に残るため。パスの書き方、断られる要求の扱い、trace に認証のヘッダが残ることは、[api.md](api.md) の「テストコードの決まり」と同じ
-- ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)
-- 起動した子プロセスは、ファイルの先頭の変数に入れる。`afterEach` の最初で、まだ動いていれば子プロセスごと止めてから(`process.kill(-job.pid!, 'SIGKILL')`)、データを消す。テストが timeout で終わってもジョブは止まらず、後片づけの後に DB とファイルを書き換えるため。コンテナの中で動くジョブは、子プロセスを止めても中で動き続けることがある。そこで続けて、中のそのジョブのプロセスも、setup で決めた手段(「ユーザーへの質問に足すこと」2)で止める
+- ジョブの起動は、`node:child_process` の `spawn` に `detached: true` を付けて行い、`once(job, 'close')` で終わりを待つ。`spawnSync` と `execSync` は使わない(待っている間、Playwright の timeout が効かない)。Windows の `detached: true` はプロセスのグループを作らないので、子プロセスごと止める役には立たない。Windows で子プロセスごと止めるのは、下の、起動した子プロセスを止める箇条の `taskkill` の `/T`
+- Windows では `bash` が PATH に無いことが多く、`spawn('bash', …)` は `ENOENT` で失敗する。`.bat` と `.cmd` のジョブは `spawn('cmd.exe', ['/d', '/s', '/c', 'scripts\\job.bat'], …)` で起動する。シェルスクリプトのジョブは、Git for Windows の bash を絶対パスで起動する
+- 起動した子プロセスは、ファイルの先頭の変数に入れる。`afterEach` の最初で、まだ動いていれば子プロセスごと止めてから、データを消す。テストが timeout で終わってもジョブは止まらず、後片づけの後に DB とファイルを書き換えるため。コンテナの中で動くジョブは、子プロセスを止めても中で動き続けることがある。そこで続けて、中のそのジョブのプロセスも、setup で決めた手段(「ユーザーへの質問に足すこと」2)で止める
+  - 止め方は OS で分ける。Linux と macOS では、`process.kill(-job.pid!, 'SIGKILL')` でプロセスのグループに合図を送る
+  - Windows には、プロセスのグループに合図を送る仕組みが無い。`process.kill(-job.pid!, …)` は例外 `ESRCH` になり、`afterEach` の後片づけも止まる。代わりに `spawn('taskkill', ['/pid', String(job.pid), '/T', '/F'])` を起動し、`once(…, 'close')` で終わりを待つ
+  - `/T` を外した `taskkill` と `job.kill()` は、`shell: true` や `.bat` のように間に cmd.exe が入るジョブでは cmd.exe だけを止める。ジョブは動き続ける
   - 止める相手は、探索でコンテナの中のプロセスの一覧(見方は「running の読み替え」)を見て、そのジョブだけに当てはまり、ほかのプロセスには当てはまらない目印(コマンドの行の全体、起動したときに控えた中の番号など)で決める。中の番号で止めるときの、起動の前と `afterEach` の手順は、下の「起動したときに中の番号を控えるなら」の箇条にある
   - 探索では、動いている間の一覧を親の番号つきで見て、ジョブが子のプロセスを作るかどうかも控える。作るときは、子も止める相手に入れ、子も無くなるまで待つ
   - 止めたら、コンテナの中にそのプロセスが無くなるまで `expect.poll` で待ってから、データを消す。止める命令と一覧の読み出しも、`spawn` と `once(…, 'close')` で呼ぶ
@@ -278,8 +282,13 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   if (job && job.exitCode === null && job.signalCode === null) {
-    process.kill(-job.pid!, 'SIGKILL');  // timeout で残ったジョブを、子プロセスごと止める
-    await once(job, 'close');
+    const closed = once(job, 'close');
+    if (process.platform === 'win32') {  // timeout で残ったジョブを、子プロセスごと止める
+      await once(spawn('taskkill', ['/pid', String(job.pid), '/T', '/F']), 'close');
+    } else {
+      process.kill(-job.pid!, 'SIGKILL');
+    }
+    await closed;
   }
   await db.query("DELETE FROM flight WHERE departure_date >= DATE '2114-01-01'");
   await db.end();
@@ -294,7 +303,10 @@ test('REQ-001-1 正しい更新ファイルの全行が登録される', { tag: 
     '"21150401","NTT001","N","OW","10"\n"21150401","NTT001","N","RD1","20"\n"21150402","NTT001","N","ED","30"\n',
   );
   // When: フライト情報更新ジョブ(scripts/JBBA01001.sh)を起動する
-  job = spawn('bash', ['scripts/JBBA01001.sh'], { cwd: home, detached: true });
+  job =
+    process.platform === 'win32'
+      ? spawn('C:\\Program Files\\Git\\bin\\bash.exe', ['scripts/JBBA01001.sh'], { cwd: home, detached: true })
+      : spawn('bash', ['scripts/JBBA01001.sh'], { cwd: home, detached: true });
   let log = '';
   job.stdout.on('data', (d) => (log += d));
   job.stderr.on('data', (d) => (log += d));
