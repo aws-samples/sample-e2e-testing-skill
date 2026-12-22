@@ -14,6 +14,8 @@ E2E テスト用 Agent Skill `e2e-testing` を開発・配布するリポジト�
 
 Node.js 22.18 以上と pnpm 12.11.2(ルートの package.json の `packageManager`)。`.mts` はトランスパイルせず Node の型ストリップで直接実行する。
 
+`.gitattributes` の `* text=auto eol=lf` によって、Windows の Git の既定の `core.autocrlf=true` でも、テキストのファイルは LF で取り出される。この行が無い commit を Windows で取り出すときは、先に repo で `git config core.autocrlf false` を実行する。改行が CRLF になると、lint と test が落ちる。
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm run lint       # biome ci . 整形崩れとルール違反で失敗する
