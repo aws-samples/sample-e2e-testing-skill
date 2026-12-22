@@ -143,7 +143,8 @@ Rule: REQ-010 WHEN クーポンの有効期間が過ぎた, the 会員サイト 
 
 ## 6. 証跡
 
-- テストごとに、時計を動かすたびに読み返したアプリの時刻と、待ちの結果(待つ方法が返した値)を、`testInfo.attach` で添付する。下の例では、`clock-after-place`、`clock-after-advance`、`clock-after-reset` がそれにあたる
+- テストごとに、時計を動かすたびに読み返したアプリの時刻と、待ちの結果(待つ方法が返した値)を、`testInfo.attach` で添付する。下の例では、`clock-after-place`、`clock-after-advance`、`clock-after-reset` がそれにあたる。待つ方法が、時刻を読み返す場所と別の場所にあるときは、待ちの最後の応答(状態のコードと本文)も、読み返しとは別に添付する
+- 読み返した時刻の添付の本文には、どの時計の時刻か(アプリの時計か、DB の時計か)を、時計の一覧の行の名前で書く。2 つ以上の時計を進めたときは、時計ごとに読み返した時刻を書く
 - `evidence/<実行ID>/summary.md` に、全体実行の始めと終わりに読んだアプリの時刻と、終わりに時計をベースラインに戻したことを書く
 - 実行 ID([conventions.md](conventions.md) の「命名規則」)と添付の時刻は、テストを実行する機械の実際の時計の時刻。アプリの時刻と取り違えないよう、summary.md と添付では、どちらの時計かを書き分ける(「アプリの時刻」「実際の時刻」)
 
@@ -205,7 +206,7 @@ test.afterEach(async ({}, testInfo) => {
   expect(code).toBe(0);
   // 4. 時計とデータを読み返す
   const back = await (await clock.get('/test-api/clock')).json();
-  await testInfo.attach('clock-after-reset', { body: JSON.stringify(back), contentType: 'application/json' });
+  await testInfo.attach('clock-after-reset', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...back }), contentType: 'application/json' });
   expect(back.now).toBe(baselineTime);
   const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
   await db.connect();
@@ -223,7 +224,7 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
   await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
   const placed = await (await clock.get('/test-api/clock')).json();
-  await testInfo.attach('clock-after-place', { body: JSON.stringify(placed), contentType: 'application/json' });
+  await testInfo.attach('clock-after-place', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...placed }), contentType: 'application/json' });
   expect(placed.now).toBe('2026-01-15T12:00:00.000Z');
   // When: クーポンの画面で、有効期間 30 日のクーポンを受け取る
   await page.goto('/coupons');
@@ -238,7 +239,7 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
   await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
   const advanced = await (await clock.get('/test-api/clock')).json();
-  await testInfo.attach('clock-after-advance', { body: JSON.stringify(advanced), contentType: 'application/json' });
+  await testInfo.attach('clock-after-advance', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...advanced }), contentType: 'application/json' });
   expect(advanced.now).toBe('2026-02-16T12:00:00.000Z');
   // Then: クーポンの画面に、そのクーポンが「期限切れ」と出る
   await page.reload();
