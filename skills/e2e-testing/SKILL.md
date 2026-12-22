@@ -1,6 +1,6 @@
 ---
 name: e2e-testing
-description: "利用者やほかのシステムと同じ入口(ブラウザの画面、API、画面を持たないバッチ処理(ジョブ))からアプリを動かして確かめる E2E テスト(システムテスト、受け入れテストと呼ぶものを含む)に関わる作業全般で使う。例: E2E テストを導入・作成したい、テストシナリオや要件を決めたい、要件 ID を採番したい、.feature(Gherkin)をテストコード化したい、E2E テストを実行して結果や証跡を残したい、要件とテストの対応を確認したい、テストの結果を記録したい、E2E テストが落ちた・flaky を直したい、E2E テストの抜けや未検証箇所をアプリ側のカバレッジで洗い出したい、要件とシナリオを表で見たい、レビュー用の CSV を出したい、E2E テスト(Playwright)のコードを書く・直すとき、ブラウザの画面を操作して画面で結果を確かめるテスト、API を HTTP で呼んで応答と DB で結果を確かめるテスト、ジョブを起動して終了コード、DB、ファイル、ログで結果を確かめるテストを作りたい・実行したいとき。"
+description: "利用者やほかのシステムと同じ入口(ブラウザの画面、API、画面を持たないバッチ処理(ジョブ))からアプリを動かして確かめる E2E テスト(システムテスト、受け入れテストと呼ぶものを含む)に関わる作業全般で使う。例: E2E テストを導入・作成したい、テストシナリオや要件を決めたい、要件 ID を採番したい、.feature(Gherkin)をテストコード化したい、E2E テストを実行して結果や証跡を残したい、要件とテストの対応を確認したい、テストの結果を記録したい、E2E テストが落ちた・flaky を直したい、画面、API、バッチの E2E テストの抜けや未検証箇所を、アプリとジョブのコードカバレッジで洗い出したい、要件とシナリオを表で見たい、レビュー用の CSV を出したい、E2E テスト(Playwright)のコードを書く・直すとき、ブラウザの画面を操作して画面で結果を確かめるテスト、API を HTTP で呼んで応答と DB で結果を確かめるテスト、ジョブを起動して終了コード、DB、ファイル、ログで結果を確かめるテストを作りたい・実行したいとき。"
 ---
 
 # E2E テスト(e2e-testing)
@@ -70,6 +70,7 @@ description: "利用者やほかのシステムと同じ入口(ブラウザの�
 | E2E テストを実行して結果・証跡を残したい | [running.md](references/running.md) | [ui.md](references/ui.md) の「running」 | [api.md](references/api.md) の「running」 | [batch.md](references/batch.md) の「running」 |
 | テストが失敗した / flaky を直したい | 失敗一覧は [running.md](references/running.md)(データ初期化付き)で取る。診断は 1 件ずつ行う。処置は下の「失敗と不整合の扱い」に従う | [ui.md](references/ui.md) の「失敗の診断」 | [api.md](references/api.md) の「失敗の診断」 | [batch.md](references/batch.md) の「失敗の診断」 |
 | アプリの機能が変わった / 仕様変更にテストを追随させたい | [defining.md](references/defining.md) で再定義し、[generating.md](references/generating.md) へ | [ui.md](references/ui.md) の「defining」と「generating」 | [api.md](references/api.md) の「defining」と「generating」 | [batch.md](references/batch.md) の「defining」と「generating」 |
+| テストの抜け・未検証箇所をカバレッジで洗い出したい | [coverage.md](references/coverage.md) | [ui.md](references/ui.md) の「coverage」 | [api.md](references/api.md) の「coverage」 | [batch.md](references/batch.md) の「coverage」 |
 
 入口によらない作業:
 
@@ -79,7 +80,6 @@ description: "利用者やほかのシステムと同じ入口(ブラウザの�
 | 要件とテストの対応を確認したい | `npm run e2e:trace` を実行する(検査だけで、何も書かない)。出力の読み方は [conventions.md](references/conventions.md) の「照合ツール(e2e-trace)」 |
 | 要件とシナリオを表で見たい / レビュー用の CSV を出したい | [viewer/README.md](viewer/README.md) |
 | 要件を指定して実行したい | [running.md](references/running.md) の「要件を指定した実行」 |
-| テストの抜け・未検証箇所を洗い出したい | [coverage.md](references/coverage.md) |
 | 時計を進めて、何日もまたぐ流れを扱う(どの entry の機能でも。導入、定義、生成、実行、失敗の診断のどれでも) | 上の表の文書に加えて、作業の前に [time.md](references/time.md) を読む |
 | パス・命名・ID・config・.gitignore・.gitattributes を確認したい | [conventions.md](references/conventions.md) |
 

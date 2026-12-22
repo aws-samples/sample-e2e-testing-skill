@@ -106,7 +106,7 @@ test.use({
 
 ### 動作確認
 
-seed(`tests/fixtures.ts`、`tests/seed.spec.ts`、`tests/auth.setup.ts`)は画面の機能のもので、API だけのプロジェクトでは作らない。資格情報は config の `extraHTTPHeaders` か要求の欄で付けるので、storage-state も作らない。`npm run e2e:reset-data` の後で API を 1 つ手で呼び(`curl` など。資格情報は環境変数から渡す)、状態のコードと本文が読めること、資格情報が通ること、DB に接続して件数が読めることを確かめる。
+seed(`tests/fixtures.ts`、`tests/seed.spec.ts`、`tests/auth.setup.ts`)は画面の機能のもので、API だけのプロジェクトでは作らない。資格情報は config の `extraHTTPHeaders` か要求の欄で付けるので、storage-state も作らない。`npm run e2e:reset-data` の後で API を 1 つ手で呼び(`curl` など。資格情報は環境変数から渡す)、状態のコードと本文が読めること、資格情報が通ること、DB に接続して件数が読めることを確かめる。カバレッジ計測を使う場合は、[coverage.md](coverage.md) の「初回の動作確認」も行う。
 
 ## defining
 
@@ -281,3 +281,19 @@ test('REQ-007-1 残りの額と同じ額を支払うと、注文が支払い済�
 
 1. HTML レポートで、失敗したテストの添付(応答、テーブルの行)と、trace の要求と応答を読む。HTML レポートを開けないときは、[running.md](running.md) の「添付の読み方」のとおりに読む
 2. `npm run e2e:reset-data` の後、テストと同じ Given を用意して同じ要求を手で呼び、探索と同じ 4 つを観察する
+
+## coverage
+
+[coverage.md](coverage.md) の手順のうち、API の機能で決めること。画面の機能は [ui.md](ui.md)、バッチの機能は [batch.md](batch.md) の「coverage」に、同じ見出しの並びで書いてある。
+
+### 計測するプロセス
+
+API の要求に応えるアプリのプロセスを、`coverage.start` で計測付きで起動する。画面の要求と同じプロセスなら、画面の機能と同じ計測で取れる。API が別のプロセス(別のサービス)で動くときは、そのプロセスも `coverage.start` で起動し、生データを同じ `evidence/coverage-raw/data` に書かせる。
+
+### 到達を数える起点
+
+API の一覧(OpenAPI の定義、ルートの定義)にある API のハンドラ。`scope` には、このハンドラと、そこから呼ぶ業務のコードを入れる。画面の機能と同じハンドラや業務のコードを通るときは、1 回の全体実行に両方の入口の実行が合わさって出る。どの入口のテストがその行を通したかはレポートから分からないので、分類は coverage.md の手順 4 のとおり、feature-map と .feature で決める。
+
+### 初回の動作確認で動かすもの
+
+API を 1 つ呼ぶ(`curl` など。資格情報は環境変数から渡す)。
