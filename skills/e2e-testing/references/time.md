@@ -144,6 +144,8 @@ Rule: REQ-010 WHEN クーポンの有効期間が過ぎた, the 会員サイト 
 ## 6. 証跡
 
 - テストごとに、時計を動かすたびに読み返したアプリの時刻と、待ちの結果(待つ方法が返した値)を、`testInfo.attach` で添付する。下の例では、`clock-after-place`、`clock-after-advance`、`clock-after-reset` がそれにあたる。待つ方法が、時刻を読み返す場所と別の場所にあるときは、待ちで最後に読んだ値(要求なら状態のコードと本文、行なら読んだ行)も、読み返しとは別に添付する
+- 待ちの結果の添付には、待つ方法が `expect.poll` の中で最後に読んだ値を書く。読むたびに、その値をテストファイルの先頭の変数に入れておく。`{ pending: 0 }` のように、待ちが通ったときに決まって成り立つ値を書くだけでは、待ちの結果の証跡にならない
+- 待ちが切れると、テストの本文のその後の添付は走らない。そのため、`afterEach` の最初で、その変数に残った値を添付する。`afterEach` の中の待ちも、読んだ値を同じ変数に入れ、待ちが切れても添付されるように `finally` の中で添付する。下の例では、`wait-last-in-test` と `wait-after-test` がそれにあたる
 - 読み返した時刻の添付の本文には、どの時計の時刻かを、時計の一覧の行の名前(上の行の例では「アプリのテスト用の時計」)で書く。2 つ以上の時計を進めたときは、時計ごとに読み返した時刻を書く
 - `evidence/<実行ID>/summary.md` に、全体実行の始めと終わりに読んだアプリの時刻と、終わりに時計をベースラインに戻したことを書く
 - 実行 ID([conventions.md](conventions.md) の「命名規則」)と添付の時刻は、テストを実行する機械の実際の時計の時刻。アプリの時刻と取り違えないよう、summary.md と添付では、どちらの時計かを書き分ける(「アプリの時刻」「実際の時刻」)
@@ -174,6 +176,8 @@ const allCoupons = 'SELECT count(*)::int AS n FROM coupons';
 let clock: APIRequestContext;
 let clockMoved = false;
 let couponsBefore: unknown;
+// 待つ方法が最後に読んだ値。待ちが切れたときも afterEach で添付する
+let lastWait: unknown;
 
 test.beforeAll(async ({ playwright }) => {
   clock = await playwright.request.newContext(secondEntry);
@@ -185,6 +189,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async () => {
   clockMoved = false;
+  lastWait = undefined;
   const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
   await db.connect();
   couponsBefore = (await db.query(allCoupons)).rows;
@@ -194,7 +199,19 @@ test.beforeEach(async () => {
 test.afterEach(async ({}, testInfo) => {
   // 1. 進めた後の処理が終わるまで待つ(時計を動かす要求を送ったなら、応答が無くても待つ)
   if (clockMoved) {
-    await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
+    // テストの本文の待ちが最後に読んだ値(本文の待ちが切れたときは、ここにしか残らない)
+    await testInfo.attach('wait-last-in-test', { body: JSON.stringify(lastWait ?? null), contentType: 'application/json' });
+    try {
+      await expect
+        .poll(async () => {
+          const read = await (await clock.get('/test-api/clock')).json();
+          lastWait = read;
+          return read.pending;
+        })
+        .toBe(0);
+    } finally {
+      await testInfo.attach('wait-after-test', { body: JSON.stringify(lastWait ?? null), contentType: 'application/json' });
+    }
   }
   // 2. 時計を戻す
   const clockReset = await clock.put('/test-api/clock', { data: { now: baselineTime } });
@@ -221,7 +238,13 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
   await testInfo.attach('clock-place', { body: JSON.stringify({ status: place.status(), body: await place.text() }), contentType: 'application/json' });
   expect(place.status()).toBe(200);
   // 期日の来た処理が終わるまで待つ(時刻を設定するのも、進めるのと同じに扱う)
-  await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
+  await expect
+    .poll(async () => {
+      const read = await (await clock.get('/test-api/clock')).json();
+      lastWait = read;
+      return read.pending;
+    })
+    .toBe(0);
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
   const placed = await (await clock.get('/test-api/clock')).json();
   await testInfo.attach('clock-after-place', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...placed }), contentType: 'application/json' });
@@ -236,7 +259,13 @@ test('REQ-010-1 受け取ったクーポンは、有効期間の 30 日が過ぎ
   await testInfo.attach('clock-advance', { body: JSON.stringify({ status: advance.status(), body: await advance.text() }), contentType: 'application/json' });
   expect(advance.status()).toBe(200);
   // 期日の来た処理が終わるまで待つ
-  await expect.poll(async () => (await (await clock.get('/test-api/clock')).json()).pending).toBe(0);
+  await expect
+    .poll(async () => {
+      const read = await (await clock.get('/test-api/clock')).json();
+      lastWait = read;
+      return read.pending;
+    })
+    .toBe(0);
   // 時刻を読み返す(句にせず、時刻の句の中で確かめる)
   const advanced = await (await clock.get('/test-api/clock')).json();
   await testInfo.attach('clock-after-advance', { body: JSON.stringify({ clock: 'アプリのテスト用の時計', ...advanced }), contentType: 'application/json' });
